@@ -118,7 +118,7 @@ label { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
 .item.with-slot .item-name .chip { margin-top: 3px; }
 .item-level { font-size: 17px; font-weight: 600; color: var(--teal); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .item.empty { gap: 10px; padding: 9px 6px; }
-/* what a piece of equipment comes with: its decoration slots with the decoration in each, as in the game, and for armor (MHDB) its
+/* what a piece of equipment comes with: its decoration slots with the decoration in each, as in the game, and for armor its
    skills on the right, the set and group skills below its name. The ✓ button stays by the name it confirms, so the columns of all
    pieces line up; a weapon has no skills there, so its decorations, which have longer names, take that room. By the width of the
    column: English names only where there is room, and on a phone the skills below the name. */

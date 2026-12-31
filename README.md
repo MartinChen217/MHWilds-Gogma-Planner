@@ -46,8 +46,8 @@ npm run build
 | 位置 | 內容 |
 |---|---|
 | `lib/planner/` | 規則表、抽選序列、排程、設定的檢查 |
-| `public/` | 抽選規劃的畫面和樣式，以及技能名稱 |
-| `site/` | 這個網頁才有的：三步開始、備份、瀏覽器裡的儲存、來源聲明 |
+| `public/` | 抽選規劃的畫面和樣式 |
+| `site/` | 這個網頁才有的：三步開始、備份、瀏覽器裡的儲存、技能的中文名稱、來源聲明 |
 | `scripts/build-planner-site.mjs` | 把以上全部合成一個 HTML 檔 |
 | `tests/` | 測試，以及和 Gogma Seed Finder 比對用的資料 |
 
@@ -55,9 +55,8 @@ npm run build
 
 ## 來源
 
-- 抽選規則移植自 apeshinzo78 的 [Gogma Seed Finder](https://github.com/apeshinzo78/GogmaSeedFinder)。
-- 它的依據是 WiseHorror 的 [Gogma Artian Roll Planner](https://www.nexusmods.com/monsterhunterwilds/mods/4705)。
-- 系列和團體技能的中文名稱來自 [MHDB](https://github.com/LartTyler/mhdb-wilds-data)。
+- 抽選規則移植自 apeshinzo78 的 [Gogma Seed Finder](https://github.com/apeshinzo78/GogmaSeedFinder)，系列和團體技能的中文名稱也取自它。
+- 它的規則依據是 WiseHorror 的 [Gogma Artian Roll Planner](https://www.nexusmods.com/monsterhunterwilds/mods/4705)。
 
 詳細說明見 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
 

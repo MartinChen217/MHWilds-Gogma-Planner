@@ -15,13 +15,6 @@ const inRoot = file => path.relative(root, file).replaceAll('\\', '/');
 export const TITLE = '巨戟武器抽選規劃｜魔物獵人 荒野';
 export const DESCRIPTION = '填入種子和計數，替多把巨戟武器排出製作、復原強化和技能重抽各該抽到第幾次。非官方工具，設定只存在你的瀏覽器。';
 
-// The Chinese names of the 21 series and 14 group skills: all that is taken from MHDB's table.
-export async function skillNames() {
-  const { SERIES_ORDER, GROUPS } = await import(pathToFileURL(path.join(root, 'lib/planner/tables.mjs')));
-  const { rows } = JSON.parse(read(path.join(root, 'public/mhdb-names.json')));
-  return Object.fromEntries([...SERIES_ORDER, ...GROUPS].map(en => { const zh = rows.find(r => r[0] === en)?.[1]; if (!zh) throw new Error(`沒有中文名稱：${en}`); return [en, zh]; }));
-}
-
 // given: modules that are no files, {name: code}
 export function bundle(entry, given = {}) {
   const done = new Map(), order = [], open = new Set(); // done: file -> {name, exports}
@@ -52,7 +45,7 @@ export function bundle(entry, given = {}) {
 const hash = text => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 const attr = text => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 export async function build() {
-  const { code, files } = bundle(path.join(root, 'site/main.js'), { 'skill-names': `export const SKILL_NAMES = ${JSON.stringify(await skillNames())};` });
+  const { code, files } = bundle(path.join(root, 'site/main.js'));
   const styles = ['public/styles.css', 'public/planner.css', 'site/site.css'];
   const style = styles.map(f => read(path.join(root, f)).replace(/@charset [^;]*;\n?/, '').replace(/\/\*[^]*?\*\//g, '')).join('\n').replace(/\n[ \t]*(?=\n)/g, ''), script = `\n${code}\n`;
   const put = { title: attr(TITLE), description: attr(DESCRIPTION), icon: `data:image/svg+xml,${encodeURIComponent(read(path.join(root, 'public/favicon.svg')).trim())}`, style, script,

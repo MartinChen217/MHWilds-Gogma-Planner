@@ -6,7 +6,7 @@ import { createLocal, memory, putAside } from './local.js';
 import { startActions, startInput, startView } from './start.js';
 import { backupActions } from './backup.js';
 import { footView, headView, licence } from './notice.js';
-import { SKILL_NAMES } from 'skill-names';
+import { SKILL_NAMES } from './skill-names.js';
 
 const root = document.querySelector('#app'), modal = document.querySelector('#modal');
 let storage = memory(), keeps = false;
