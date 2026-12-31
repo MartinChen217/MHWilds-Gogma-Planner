@@ -119,15 +119,18 @@ const pickAgain = (planner, before, known) => { planner.only = [...before, ...(p
 const ownName = (planner, t) => `${targetName(t)}${phialName(t) && planner.targets.some(x => x.id !== t.id && targetName(x) === targetName(t)) ? ` ${phialName(t)}` : ''}`;
 
 // ---------------------------------------------------------------- page
+export const isEmpty = p => p.seed === null && ![p.targets, p.parked, Object.keys(p.usual)].some(list => list.length) && [...Object.values(p.counters.forge), p.counters.reset, p.counters.skill].every(n => n === null);
+// At the top of both pages; settings-file.js does what they say. Without any settings there is nothing to save.
+export const fileButtons = p => `<div class="page-actions">${isEmpty(p) ? '' : '<button class="ghost" data-action="file-export">匯出</button>'}<button class="ghost" data-action="file-import">匯入</button></div>`;
 export function plannerView() {
   if (!data) return '<div class="loading">正在讀取抽選規劃…</div>';
   const { planner, plan } = data, n = planner.targets.length;
   const head = app.site ? app.site.head(planner) : `<header class="page-head"><div><h1>抽選規劃</h1><p class="page-meta">${n ? `${n} 把目標 · ` : ''}往後預測 ${num(T().horizon)} 次</p></div>
-    <div class="page-actions"><button class="ghost" data-action="pl-import">匯入舊版設定</button></div></header>`;
+    ${fileButtons(planner)}</header>`;
   if (app.site && !n) return head + app.site.start(planner) + about();
   // what is used while scrolling the list stays on screen, in one block: counters, add, schedule and filters
   const strip = `<div class="pl-strip${ui.rules ? ' rules' : ''}">${counters(planner)}${n ? toolbar(planner) : ''}</div>`;
-  if (!n) return head + strip + `<section class="panel"><p class="plan-summary">還沒有武器目標</p><p class="hint">先在上方填入基準種子和目前的三個計數，再按「新增武器」。用過舊的單檔規劃器的話，按「匯入舊版設定」選它存下來的 JSON，目標、計數和完成狀態會一起帶進來。</p></section>` + about();
+  if (!n) return head + strip + `<section class="panel"><p class="plan-summary">還沒有武器目標</p><p class="hint">先在上方填入基準種子和目前的三個計數，再按「新增武器」。有匯出過的設定檔，或舊的單檔規劃器存下來的 JSON，按「匯入」選它，目標、計數和完成狀態會一起帶進來。</p></section>` + about();
   return head + strip + pickBar(planner) + (plan.ready ? nextCards(planner, plan) + summary(planner, plan) : '<div class="notebar warn">還沒有基準種子，無法預測。請按上方的「基準種子」，填入這個存檔的種子。</div>') + table(planner, plan) + about();
 }
 
@@ -507,7 +510,6 @@ export async function plannerAction(a, button) {
     case 'pl-seed-use': return changeSeed('switch', Number(button.dataset.seed));
     case 'pl-seed-delete': return deleteSeed(Number(button.dataset.seed));
     case 'pl-goto': return flash(id)?.scrollIntoView({ block: 'center' });
-    case 'pl-import': return pickImport();
     case 'pl-import-confirm': return runImport();
   }
 }
@@ -539,30 +541,15 @@ export function plannerChange(e) {
   Promise.resolve().then(run).catch(app.error);
 }
 
-// ---------------------------------------------------------------- import / export
-// The old standalone planner's saved JSON. Asks first when it would replace settings that are already here.
-const pickImport = () => pickFile('pl-import-file', readImport);
-// Asks for a JSON file and hands it to read(file). id: that of the field, made the first time.
-export function pickFile(id, read) {
-  let input = document.getElementById(id);
-  if (!input) {
-    input = document.createElement('input');
-    input.type = 'file'; input.id = id; input.accept = 'application/json,.json'; input.hidden = true;
-    input.addEventListener('change', () => { const file = input.files[0]; input.value = ''; if (file) read(file).catch(app.error); });
-    document.body.append(input);
-  }
-  input.click();
-}
-async function readImport(file) {
-  if (file.size > 2000000) throw new Error('檔案太大，不像是規劃器的設定檔');
-  try { pendingImport = JSON.parse(await file.text()); } catch { throw new Error('這個檔案不是 JSON'); }
-  const rows = pendingImport?.priorities ?? pendingImport?.rows;
-  if (!Array.isArray(rows)) throw new Error('這個檔案不是抽選規劃器的設定檔');
+// ---------------------------------------------------------------- import
+// The old standalone planner's saved JSON (settings-file.js reads the file). Asks first when it would replace settings that are already here.
+export async function importOld(name, json) {
+  const rows = json.priorities ?? json.rows; pendingImport = json;
   if (await refreshPlanner()) redraw(); // what it would replace, also when that came from another tab
   const p = data.planner;
   if (!p.targets.length && p.seed === null) return runImport();
   const kept = [...(p.seed === null || Number(pendingImport.seed) === p.seed ? [] : [`${p.seed} `]), ...(p.parked?.length ? ['其他種子'] : [])].join('和'); // whose counters stay
-  app.openDialog('匯入舊版設定', `<p>「${esc(file.name)}」有 ${rows.length} 把武器${pendingImport.seed !== undefined ? `，基準種子 ${esc(pendingImport.seed)}` : ''}。</p><p class="notebar warn">匯入會取代目前的 ${p.targets.length} 把武器目標、基準種子和三個計數。${kept && `${kept}的計數會留著，已完成的階段和現有五格會跟著原本的武器目標一起拿掉。`}</p>`, '<button class="ghost" data-action="close">取消</button><button class="primary" data-action="pl-import-confirm">取代並匯入</button>');
+  app.openDialog('匯入舊版設定', `<p>「${esc(name)}」有 ${rows.length} 把武器${pendingImport.seed !== undefined ? `，基準種子 ${esc(pendingImport.seed)}` : ''}。</p><p class="notebar warn">匯入會取代目前的 ${p.targets.length} 把武器目標、基準種子和三個計數。${kept && `${kept}的計數會留著，已完成的階段和現有五格會跟著原本的武器目標一起拿掉。`}</p>`, '<button class="ghost" data-action="close">取消</button><button class="primary" data-action="pl-import-confirm">取代並匯入</button>');
 }
 async function runImport() {
   const before = structuredClone(data.planner);
@@ -573,7 +560,7 @@ async function runImport() {
 }
 // What was open or half done belongs to weapons that are gone.
 const forget = () => { for (const kept of [ui.open, ui.editing, ui.keepOpen]) kept.clear(); };
-// Other settings take the place of all there are, those of a backup (site/backup.js); 復原 brings these back.
+// Other settings take the place of all there are, those of a file (settings-file.js); 復原 brings these back.
 const become = (planner, other) => { for (const key of Object.keys(planner)) delete planner[key]; Object.assign(planner, structuredClone(other)); };
 export async function replaceAll(planner, message) {
   let before = null;

@@ -18,7 +18,7 @@ export function createLocal(storage) {
     if (method === 'GET') return answer(read(), { tables: plannerTables });
     const planner = normalizePlanner(data.planner);
     if (data.stamp !== stampOf(read())) throw Object.assign(new Error(CHANGED_ELSEWHERE), { stale: true });
-    try { storage.setItem(KEY, JSON.stringify(planner)); } catch { throw new Error('瀏覽器沒有存下這次的修改（空間可能滿了）。請先存一份備份檔。'); }
+    try { storage.setItem(KEY, JSON.stringify(planner)); } catch { throw new Error('瀏覽器沒有存下這次的修改（空間可能滿了）。請先按「匯出」存一份。'); }
     return answer(planner);
   };
 }

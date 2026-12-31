@@ -1,19 +1,16 @@
 // What the public page says about itself: its heading, where the rules and the names come from, and their licence.
-import { isEmpty } from './backup.js';
+import { fileButtons } from '../public/planner.js';
 import { link } from './start.js';
 
-export function headView(p) {
-  const button = (action, text) => `<button class="ghost" data-action="${action}">${text}</button>`;
-  return `<header class="page-head"><div><h1>巨戟武器抽選規劃<span class="site-tag">非官方工具</span></h1><p class="page-meta">魔物獵人 荒野 · 替多把武器排出製作、復原強化、技能重抽各該抽到第幾次</p></div>
-    <div class="page-actions">${isEmpty(p) ? '' : button('backup-save', '存備份')}${button('backup-read', '讀備份')}</div></header>`;
-}
+export const headView = p => `<header class="page-head"><div><h1>巨戟武器抽選規劃<span class="site-tag">非官方工具</span></h1><p class="page-meta">魔物獵人 荒野 · 替多把武器排出製作、復原強化、技能重抽各該抽到第幾次</p></div>
+    ${fileButtons(p)}</header>`;
 export const SOURCE = 'https://github.com/MartinChen217/MHWilds-Gogma-Planner';
 // upstream: the version of Gogma Seed Finder the rules were compared with, {committed: day}
 export const footView = upstream => `<section class="panel site-notice"><h2>關於這個網頁</h2><ul>
   <li><b>非官方工具</b>，和 CAPCOM 沒有關係。《魔物獵人 荒野》和遊戲內名稱的權利屬於 CAPCOM。結果是照玩家研究出的規則推算，不保證和遊戲完全一致。</li>
   <li>抽選規則和技能的中文名稱來自 ${link('https://github.com/apeshinzo78/GogmaSeedFinder', 'Gogma Seed Finder')}（© 2026 apeshinzo78，MIT 授權${upstream ? `，已對照 ${upstream.committed} 的版本` : ''}），它的依據是 WiseHorror 的 ${link('https://www.nexusmods.com/monsterhunterwilds/mods/4705', 'Gogma Artian Roll Planner')}。<button class="link-button" data-action="site-licence">授權全文</button></li>
   <li>這個網頁的${link(SOURCE, '原始碼')}在 GitHub，作者自己寫的部分採 MIT 授權。</li>
-  <li>所有計算都在你的瀏覽器裡完成，種子和設定不會傳出去。設定只存在這個瀏覽器，清掉瀏覽資料就會不見；要留著或換裝置，用最上面的「存備份」和「讀備份」。</li></ul></section>`;
+  <li>所有計算都在你的瀏覽器裡完成，種子和設定不會傳出去。設定只存在這個瀏覽器，清掉瀏覽資料就會不見；要留著或換裝置，用最上面的「匯出」存成檔案，再用「匯入」放回來。</li></ul></section>`;
 
 const MIT = `MIT License
 

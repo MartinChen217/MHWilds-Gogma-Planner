@@ -1,10 +1,10 @@
 // The public 抽選規劃: the planner page of 獵裝筆記 (public/planner.js) on its own, without the service. scripts/build-planner-site.mjs makes one
-// HTML file of it. What it has of its own: the first steps (start.js), the backup (backup.js), and what it says about itself (notice.js).
+// HTML file of it. What it has of its own: the first steps (start.js), settings kept in the browser (local.js), and what it says about itself (notice.js).
 import { initPlanner, openPlanner, refreshPlanner, plannerView, plannerAction, plannerChange, plannerAfterRender } from '../public/planner.js';
+import { fileActions } from '../public/settings-file.js';
 import { createFrame, esc, store } from '../public/frame.js';
 import { createLocal, memory, putAside } from './local.js';
-import { startActions, startInput, startView } from './start.js';
-import { backupActions } from './backup.js';
+import { forgetStart, startActions, startInput, startView } from './start.js';
 import { footView, headView, licence } from './notice.js';
 import { SKILL_NAMES } from './skill-names.js';
 
@@ -15,7 +15,7 @@ try { localStorage.setItem('mhws-pl-test', '1'); localStorage.removeItem('mhws-p
 const failed = error => { const place = modal.open && modal.querySelector('#dialog-error'); if (place) place.textContent = error.message; else frame.toast(error.message); };
 const frame = createFrame(modal, { failed, action: button => { const name = button.dataset.action; return own[name] ? own[name](button) : plannerAction(name, button); } });
 // The buttons only this page has; the others are the planner's.
-const own = { ...startActions(frame), ...backupActions(frame), close: async () => frame.closeDialog(), 'site-licence': async () => frame.openDialog('授權全文', licence, '<button class="primary" data-action="close">關閉</button>') };
+const own = { ...startActions(frame), ...fileActions({ ...frame, error: failed, after: forgetStart }), close: async () => frame.closeDialog(), 'site-licence': async () => frame.openDialog('授權全文', licence, '<button class="primary" data-action="close">關閉</button>') };
 function render() {
   root.innerHTML = `<main class="main"><div class="main-inner">${plannerView()}</div></main>`;
   plannerAfterRender();

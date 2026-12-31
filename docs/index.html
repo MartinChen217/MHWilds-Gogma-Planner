@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n+Efoq1zuxYGF7VFeBjCu7pPR6PUy4lPUAzV4An2x8o='; style-src 'sha256-6Ws9JHjyaIJEijnrNEVOaFsp5IPWPiDvjaIXBOdHaco='; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UnLeqBWLM7VjRp0D17UOUZ44b+cvvkVJ3geo58214jE='; style-src 'sha256-6Ws9JHjyaIJEijnrNEVOaFsp5IPWPiDvjaIXBOdHaco='; img-src data:; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#0b1119">
   <title>巨戟武器抽選規劃｜魔物獵人 荒野</title>
   <meta name="description" content="填入種子和計數，替多把巨戟武器排出製作、復原強化和技能重抽各該抽到第幾次。非官方工具，設定只存在你的瀏覽器。">
@@ -937,14 +937,16 @@ function moveTarget(planner, id, place) {
 const pickAgain = (planner, before, known) => { planner.only = [...before, ...(picks(planner).length ? planner.only : planner.targets.map(t => t.id).filter(id => !known.includes(id)))]; };
 const ownName = (planner, t) => `${targetName(t)}${phialName(t) && planner.targets.some(x => x.id !== t.id && targetName(x) === targetName(t)) ? ` ${phialName(t)}` : ''}`;
 
+const isEmpty = p => p.seed === null && ![p.targets, p.parked, Object.keys(p.usual)].some(list => list.length) && [...Object.values(p.counters.forge), p.counters.reset, p.counters.skill].every(n => n === null);
+const fileButtons = p => `<div class="page-actions">${isEmpty(p) ? '' : '<button class="ghost" data-action="file-export">匯出</button>'}<button class="ghost" data-action="file-import">匯入</button></div>`;
 function plannerView() {
   if (!data) return '<div class="loading">正在讀取抽選規劃…</div>';
   const { planner, plan } = data, n = planner.targets.length;
   const head = app.site ? app.site.head(planner) : `<header class="page-head"><div><h1>抽選規劃</h1><p class="page-meta">${n ? `${n} 把目標 · ` : ''}往後預測 ${num(T().horizon)} 次</p></div>
-    <div class="page-actions"><button class="ghost" data-action="pl-import">匯入舊版設定</button></div></header>`;
+    ${fileButtons(planner)}</header>`;
   if (app.site && !n) return head + app.site.start(planner) + about();
   const strip = `<div class="pl-strip${ui.rules ? ' rules' : ''}">${counters(planner)}${n ? toolbar(planner) : ''}</div>`;
-  if (!n) return head + strip + `<section class="panel"><p class="plan-summary">還沒有武器目標</p><p class="hint">先在上方填入基準種子和目前的三個計數，再按「新增武器」。用過舊的單檔規劃器的話，按「匯入舊版設定」選它存下來的 JSON，目標、計數和完成狀態會一起帶進來。</p></section>` + about();
+  if (!n) return head + strip + `<section class="panel"><p class="plan-summary">還沒有武器目標</p><p class="hint">先在上方填入基準種子和目前的三個計數，再按「新增武器」。有匯出過的設定檔，或舊的單檔規劃器存下來的 JSON，按「匯入」選它，目標、計數和完成狀態會一起帶進來。</p></section>` + about();
   return head + strip + pickBar(planner) + (plan.ready ? nextCards(planner, plan) + summary(planner, plan) : '<div class="notebar warn">還沒有基準種子，無法預測。請按上方的「基準種子」，填入這個存檔的種子。</div>') + table(planner, plan) + about();
 }
 
@@ -1297,7 +1299,6 @@ async function plannerAction(a, button) {
     case 'pl-seed-use': return changeSeed('switch', Number(button.dataset.seed));
     case 'pl-seed-delete': return deleteSeed(Number(button.dataset.seed));
     case 'pl-goto': return flash(id)?.scrollIntoView({ block: 'center' });
-    case 'pl-import': return pickImport();
     case 'pl-import-confirm': return runImport();
   }
 }
@@ -1329,27 +1330,13 @@ function plannerChange(e) {
   Promise.resolve().then(run).catch(app.error);
 }
 
-const pickImport = () => pickFile('pl-import-file', readImport);
-function pickFile(id, read) {
-  let input = document.getElementById(id);
-  if (!input) {
-    input = document.createElement('input');
-    input.type = 'file'; input.id = id; input.accept = 'application/json,.json'; input.hidden = true;
-    input.addEventListener('change', () => { const file = input.files[0]; input.value = ''; if (file) read(file).catch(app.error); });
-    document.body.append(input);
-  }
-  input.click();
-}
-async function readImport(file) {
-  if (file.size > 2000000) throw new Error('檔案太大，不像是規劃器的設定檔');
-  try { pendingImport = JSON.parse(await file.text()); } catch { throw new Error('這個檔案不是 JSON'); }
-  const rows = pendingImport?.priorities ?? pendingImport?.rows;
-  if (!Array.isArray(rows)) throw new Error('這個檔案不是抽選規劃器的設定檔');
+async function importOld(name, json) {
+  const rows = json.priorities ?? json.rows; pendingImport = json;
   if (await refreshPlanner()) redraw(); // what it would replace, also when that came from another tab
   const p = data.planner;
   if (!p.targets.length && p.seed === null) return runImport();
   const kept = [...(p.seed === null || Number(pendingImport.seed) === p.seed ? [] : [`${p.seed} `]), ...(p.parked?.length ? ['其他種子'] : [])].join('和'); // whose counters stay
-  app.openDialog('匯入舊版設定', `<p>「${esc(file.name)}」有 ${rows.length} 把武器${pendingImport.seed !== undefined ? `，基準種子 ${esc(pendingImport.seed)}` : ''}。</p><p class="notebar warn">匯入會取代目前的 ${p.targets.length} 把武器目標、基準種子和三個計數。${kept && `${kept}的計數會留著，已完成的階段和現有五格會跟著原本的武器目標一起拿掉。`}</p>`, '<button class="ghost" data-action="close">取消</button><button class="primary" data-action="pl-import-confirm">取代並匯入</button>');
+  app.openDialog('匯入舊版設定', `<p>「${esc(name)}」有 ${rows.length} 把武器${pendingImport.seed !== undefined ? `，基準種子 ${esc(pendingImport.seed)}` : ''}。</p><p class="notebar warn">匯入會取代目前的 ${p.targets.length} 把武器目標、基準種子和三個計數。${kept && `${kept}的計數會留著，已完成的階段和現有五格會跟著原本的武器目標一起拿掉。`}</p>`, '<button class="ghost" data-action="close">取消</button><button class="primary" data-action="pl-import-confirm">取代並匯入</button>');
 }
 async function runImport() {
   const before = structuredClone(data.planner);
@@ -1367,61 +1354,10 @@ async function replaceAll(planner, message) {
   app.closeDialog(); redraw();
   app.toast(message, '復原', () => save(p => { become(p, before); forget(); }));
 }
-return { initPlanner, openPlanner, refreshPlanner, markHtml, showForge, settings, redraw, save, plannerView, plannerAfterRender, openWeapon, plannerAction, plannerChange, pickFile, replaceAll };
-})();
-// public/frame.js
-const m4 = (() => {
-const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const store = {
-  get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
-};
-
-const UNDO_SECONDS = 30;
-function createFrame(modal, { action, failed, busy = () => false, opening = () => {}, closing = () => {} }) {
-  const $ = (s, root = document) => root.querySelector(s);
-
-  let toastTimer;
-  function toast(message, actionLabel, run) {
-    let el = $('#toast');
-    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); }
-    const host = modal.open ? modal : document.body;
-    if (el.parentElement !== host) host.appendChild(el);
-    el.innerHTML = `<span>${esc(message)}</span>${actionLabel ? `<button class="small ghost" id="toast-action">${esc(actionLabel)}</button><button class="toast-close" id="toast-close" aria-label="關閉">×</button>` : ''}`;
-    el.classList.add('show'); el.classList.toggle('has-action', !!actionLabel);
-    const hide = () => el.classList.remove('show'), wait = () => { clearTimeout(toastTimer); toastTimer = setTimeout(hide, actionLabel ? UNDO_SECONDS * 1000 : Math.max(4000, message.length * 150)); };
-    if (actionLabel) { $('#toast-action').onclick = () => { hide(); run().catch(failed); }; $('#toast-close').onclick = hide; }
-    el.onpointerenter = () => clearTimeout(toastTimer); el.onpointerleave = wait;
-    wait();
-  }
-
-  function openDialog(title, content, footer = '', wide = false) {
-    opening();
-    modal.className = wide ? 'wide' : '';
-    modal.innerHTML = `<div class="dialog-head"><h2>${esc(title)}</h2><button class="icon-button" data-action="close" aria-label="關閉">×</button></div>${content}<div class="dialog-error" id="dialog-error" role="alert"></div>${footer ? `<div class="dialog-foot">${footer}</div>` : ''}`;
-    if (!modal.open) modal.showModal();
-  }
-  function closeDialog() { if (busy()) return; modal.close(); closing(); }
-  modal.addEventListener('close', () => { const message = modal.open ? null : $('#toast', modal); if (message) document.body.append(message); }); // its 復原 is still there after the dialog
-  const outsideDialog = e => { const r = modal.getBoundingClientRect(); return e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
-  let pressedOutside = false;
-  modal.addEventListener('pointerdown', e => { pressedOutside = outsideDialog(e); });
-  modal.addEventListener('click', e => { if (pressedOutside && outsideDialog(e) && !busy()) closeDialog(); pressedOutside = false; });
-
-  const running = new WeakSet();
-  document.addEventListener('click', e => {
-    const button = e.target.closest('[data-action]'); if (!button || running.has(button)) return;
-    running.add(button);
-    action(button).catch(failed).finally(() => running.delete(button));
-  });
-  document.addEventListener('wheel', e => { if (e.target.type === 'number' && e.target === document.activeElement) e.target.blur(); }, {passive: true});
-
-  return { toast, openDialog, closeDialog };
-}
-return { esc, store, createFrame };
+return { initPlanner, openPlanner, refreshPlanner, markHtml, showForge, settings, redraw, save, isEmpty, fileButtons, plannerView, plannerAfterRender, openWeapon, plannerAction, plannerChange, importOld, replaceAll };
 })();
 // lib/planner/tables.mjs
-const m5 = (() => {
+const m4 = (() => {
 const TABLES_SOURCE = { planner: 'MHWS_Gogma_Planner V11.2 (2026-11-03)', upstream: 'apeshinzo78/GogmaSeedFinder',
   checkedAgainstUpstream: { commit: '123b7675ad61eb13e70826329609e64299cb8836', committed: '2026-12-30', checked: '2026-12-31' } };
 
@@ -1525,8 +1461,8 @@ const LORDS_SOUL = GROUP_KEYS.indexOf('soul');
 return { TABLES_SOURCE, SEED_MASK, ROLL_STEP, FORGE_SALT, WEAPONS, ATTRIBUTES, IMPACT_ONLY, CATEGORIES, CATEGORY_KEYS, POOLS, weaponId, attrId, poolKind, poolOf, PRESETS, presetsOf, GOGMA_BONUSES, BONUS_BY_ID, REPEAT_PENALTY, SERIES_LIST, GROUP_LIST, SERIES_ORDER, SERIES_KEYS, SERIES_COUNT, GROUPS, GROUP_KEYS, GROUP_COUNT, EITHER, LORDS_SOUL };
 })();
 // lib/planner/settings.mjs
-const m6 = (() => {
-const { WEAPONS, ATTRIBUTES, IMPACT_ONLY, CATEGORIES, CATEGORY_KEYS, BONUS_BY_ID, SERIES_KEYS, GROUP_KEYS, poolOf, presetsOf } = m5;
+const m5 = (() => {
+const { WEAPONS, ATTRIBUTES, IMPACT_ONLY, CATEGORIES, CATEGORY_KEYS, BONUS_BY_ID, SERIES_KEYS, GROUP_KEYS, poolOf, presetsOf } = m4;
 const { MAX_SEED, MAX_PARKED, begun, isBlank } = m2;
 
 const MAX_TARGETS = 100;
@@ -1621,9 +1557,120 @@ function normalizePlanner(input = {}) {
 }
 return { MAX_TARGETS, MAX_COUNTER, MAX_USUAL, emptyPlanner, countsValid, countsMeet, defaultCounts, normalizeTarget, normalizePlanner };
 })();
-// lib/planner/rng.mjs
+// public/frame.js
+const m6 = (() => {
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const store = {
+  get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
+
+const UNDO_SECONDS = 30;
+function createFrame(modal, { action, failed, busy = () => false, opening = () => {}, closing = () => {} }) {
+  const $ = (s, root = document) => root.querySelector(s);
+
+  let toastTimer;
+  function toast(message, actionLabel, run) {
+    let el = $('#toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); }
+    const host = modal.open ? modal : document.body;
+    if (el.parentElement !== host) host.appendChild(el);
+    el.innerHTML = `<span>${esc(message)}</span>${actionLabel ? `<button class="small ghost" id="toast-action">${esc(actionLabel)}</button><button class="toast-close" id="toast-close" aria-label="關閉">×</button>` : ''}`;
+    el.classList.add('show'); el.classList.toggle('has-action', !!actionLabel);
+    const hide = () => el.classList.remove('show'), wait = () => { clearTimeout(toastTimer); toastTimer = setTimeout(hide, actionLabel ? UNDO_SECONDS * 1000 : Math.max(4000, message.length * 150)); };
+    if (actionLabel) { $('#toast-action').onclick = () => { hide(); run().catch(failed); }; $('#toast-close').onclick = hide; }
+    el.onpointerenter = () => clearTimeout(toastTimer); el.onpointerleave = wait;
+    wait();
+  }
+
+  function openDialog(title, content, footer = '', wide = false) {
+    opening();
+    modal.className = wide ? 'wide' : '';
+    modal.innerHTML = `<div class="dialog-head"><h2>${esc(title)}</h2><button class="icon-button" data-action="close" aria-label="關閉">×</button></div>${content}<div class="dialog-error" id="dialog-error" role="alert"></div>${footer ? `<div class="dialog-foot">${footer}</div>` : ''}`;
+    if (!modal.open) modal.showModal();
+  }
+  function closeDialog() { if (busy()) return; modal.close(); closing(); }
+  modal.addEventListener('close', () => { const message = modal.open ? null : $('#toast', modal); if (message) document.body.append(message); }); // its 復原 is still there after the dialog
+  const outsideDialog = e => { const r = modal.getBoundingClientRect(); return e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  let pressedOutside = false;
+  modal.addEventListener('pointerdown', e => { pressedOutside = outsideDialog(e); });
+  modal.addEventListener('click', e => { if (pressedOutside && outsideDialog(e) && !busy()) closeDialog(); pressedOutside = false; });
+
+  const running = new WeakSet();
+  document.addEventListener('click', e => {
+    const button = e.target.closest('[data-action]'); if (!button || running.has(button)) return;
+    running.add(button);
+    action(button).catch(failed).finally(() => running.delete(button));
+  });
+  document.addEventListener('wheel', e => { if (e.target.type === 'number' && e.target === document.activeElement) e.target.blur(); }, {passive: true});
+
+  return { toast, openDialog, closeDialog };
+}
+return { esc, store, createFrame };
+})();
+// public/settings-file.js
 const m7 = (() => {
-const { SEED_MASK, ROLL_STEP, FORGE_SALT, CATEGORIES, CATEGORY_KEYS, GOGMA_BONUSES, REPEAT_PENALTY, SERIES_COUNT, GROUP_COUNT, weaponId, attrId, poolOf } = m5;
+const { normalizePlanner } = m5;
+const { esc } = m6;
+const { isEmpty, redraw, refreshPlanner, replaceAll, settings } = m3;
+
+const today = (now = new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+function pickFile(read, failed) {
+  let input = document.getElementById('settings-file');
+  if (!input) {
+    input = document.createElement('input');
+    input.type = 'file'; input.id = 'settings-file'; input.accept = 'application/json,.json'; input.hidden = true;
+    input.addEventListener('change', () => { const file = input.files[0]; input.value = ''; if (file) read(file).catch(failed); });
+    document.body.append(input);
+  }
+  input.click();
+}
+
+const KIND = 'mhws-gogma-planner', VERSION = 1;
+const settingsText = (planner, saved) => JSON.stringify({ kind: KIND, version: VERSION, saved, planner }, null, 1);
+const parsed = text => { try { return JSON.parse(text.replace(/^\ufeff/, '')); } catch { return null; } };
+function readSettings(json, others = '') {
+  if (json?.kind !== KIND || !json.planner || typeof json.planner !== 'object') throw new Error(`這個檔案不是抽選規劃的設定檔。要選的是按「匯出」存下來的檔案${others}。`);
+  if (!(json.version <= VERSION)) throw new Error('這個檔案是比較新的版本匯出的。請重新整理這一頁，再匯入一次。');
+  try { return { saved: /^\d{4}-\d\d-\d\d$/.test(json.saved) ? json.saved : null, planner: normalizePlanner(json.planner) }; } catch (error) { throw new Error(`這個檔案讀不出來：${error.message}`); }
+}
+const says = p => `${p.targets.length} 把武器${p.seed === null ? '，沒有種子' : `，基準種子 ${p.seed}`}${p.parked.length ? `，另外 ${p.parked.length} 個種子的計數` : ''}`;
+
+function fileActions({ toast, openDialog, error, after = () => {}, old = null }) {
+  let waiting = null; // the settings the dialog asks about
+  async function put() {
+    const planner = waiting; waiting = null; if (!planner) return;
+    await replaceAll(planner, `已匯入 ${says(planner)}`);
+    after(); redraw();
+  }
+  async function read(file) {
+    if (file.size > 5000000) throw new Error('檔案太大，不像是抽選規劃的設定檔。');
+    const json = parsed(await file.text());
+    if (old && Array.isArray(json?.priorities ?? json?.rows)) return old(file.name, json);
+    const { saved, planner } = readSettings(json, old ? '，或舊版規劃器的 JSON' : '');
+    if (await refreshPlanner()) redraw(); // what it would replace, also when that came from another tab
+    waiting = planner;
+    if (isEmpty(settings())) return put();
+    openDialog('匯入設定', `<p>「${esc(file.name)}」${saved ? `是 ${saved} 匯出的，` : ''}有 ${says(planner)}。</p><p class="notebar warn">匯入會整份取代現在的設定（${says(settings())}），不會合併。</p>`, '<button class="ghost" data-action="close">取消</button><button class="primary" data-action="file-put">取代並匯入</button>');
+  }
+  return {
+    async 'file-export'() { download(`抽選規劃設定_${today()}.json`, 'application/json', settingsText(settings(), today())); toast('已匯出設定檔。要放回來，或搬到別的裝置，按「匯入」選這個檔案。'); },
+    async 'file-import'() { pickFile(read, error); },
+    'file-put': put,
+  };
+}
+return { today, settingsText, readSettings, fileActions };
+})();
+// lib/planner/rng.mjs
+const m8 = (() => {
+const { SEED_MASK, ROLL_STEP, FORGE_SALT, CATEGORIES, CATEGORY_KEYS, GOGMA_BONUSES, REPEAT_PENALTY, SERIES_COUNT, GROUP_COUNT, weaponId, attrId, poolOf } = m4;
 
 function rngInit(seed) {
   let s = seed >>> 0;
@@ -1707,10 +1754,10 @@ const skillStream = (seed, weapon, attr, counter, count) => listOf('skill', open
 return { rngInit, nextWord, effectiveSeed, WIDTH, openSequence, forgeStream, gogmaStream, skillStream };
 })();
 // lib/planner/plan.mjs
-const m8 = (() => {
-const { WEAPONS, CATEGORY_KEYS, BONUS_BY_ID, SERIES_KEYS, GROUP_KEYS, EITHER, LORDS_SOUL, poolKind, poolOf } = m5;
-const { openSequence, WIDTH } = m7;
-const { countsValid, countsMeet } = m6;
+const m9 = (() => {
+const { WEAPONS, CATEGORY_KEYS, BONUS_BY_ID, SERIES_KEYS, GROUP_KEYS, EITHER, LORDS_SOUL, poolKind, poolOf } = m4;
+const { openSequence, WIDTH } = m8;
+const { countsValid, countsMeet } = m5;
 const { forgeLanes } = m1;
 
 const HORIZON = 10000;
@@ -1939,13 +1986,13 @@ function planRoutes(settings, options = {}) {
 return { HORIZON, planRoutes };
 })();
 // lib/planner/index.mjs
-const m9 = (() => {
-const { WEAPONS, ATTRIBUTES, IMPACT_ONLY, CATEGORIES, POOLS, PRESETS, GOGMA_BONUSES, SERIES_LIST, EITHER, GROUPS, GROUP_KEYS, LORDS_SOUL, TABLES_SOURCE } = m5;
-const { MAX_TARGETS, MAX_COUNTER } = m6;
-const { HORIZON } = m8;
+const m10 = (() => {
+const { WEAPONS, ATTRIBUTES, IMPACT_ONLY, CATEGORIES, POOLS, PRESETS, GOGMA_BONUSES, SERIES_LIST, EITHER, GROUPS, GROUP_KEYS, LORDS_SOUL, TABLES_SOURCE } = m4;
+const { MAX_TARGETS, MAX_COUNTER } = m5;
+const { HORIZON } = m9;
 
-const { planRoutes } = m8;
-const { normalizePlanner, emptyPlanner } = m6;
+const { planRoutes } = m9;
+const { normalizePlanner, emptyPlanner } = m5;
 
 const CHANGED_ELSEWHERE = '抽選規劃剛在別的分頁改過，這次的修改沒有存。畫面已經換成最新的內容，請再改一次。';
 
@@ -1964,8 +2011,8 @@ const plannerTables = {
 return { planRoutes, normalizePlanner, emptyPlanner, CHANGED_ELSEWHERE, plannerTables };
 })();
 // site/local.js
-const m10 = (() => {
-const { planRoutes, normalizePlanner, emptyPlanner, plannerTables, CHANGED_ELSEWHERE } = m9;
+const m11 = (() => {
+const { planRoutes, normalizePlanner, emptyPlanner, plannerTables, CHANGED_ELSEWHERE } = m10;
 
 const KEY = 'mhws-pl-settings', ASIDE = `${KEY}-unreadable`;
 
@@ -1980,7 +2027,7 @@ function createLocal(storage) {
     if (method === 'GET') return answer(read(), { tables: plannerTables });
     const planner = normalizePlanner(data.planner);
     if (data.stamp !== stampOf(read())) throw Object.assign(new Error(CHANGED_ELSEWHERE), { stale: true });
-    try { storage.setItem(KEY, JSON.stringify(planner)); } catch { throw new Error('瀏覽器沒有存下這次的修改（空間可能滿了）。請先存一份備份檔。'); }
+    try { storage.setItem(KEY, JSON.stringify(planner)); } catch { throw new Error('瀏覽器沒有存下這次的修改（空間可能滿了）。請先按「匯出」存一份。'); }
     return answer(planner);
   };
 }
@@ -1992,9 +2039,9 @@ function putAside(storage) {
 return { KEY, memory, createLocal, putAside };
 })();
 // site/first.js
-const m11 = (() => {
+const m12 = (() => {
 const { MAX_SEED, correctSeed, readCode, readSeed, switchSeed } = m2;
-const { MAX_COUNTER } = m6;
+const { MAX_COUNTER } = m5;
 
 function readCounter(typed) {
   const text = String(typed ?? '').normalize('NFKC').replace(/[\s,]/g, '');
@@ -2040,11 +2087,11 @@ function putWeapons(planner, weapons, counters) {
 return { readCounter, counterError, fromCode, CODE_ERROR, readFirst, putFirst, readForge, putWeapons };
 })();
 // site/start.js
-const m12 = (() => {
-const { store, esc } = m4;
+const m13 = (() => {
+const { store, esc } = m6;
 const { markHtml, openWeapon, redraw, save, settings, showForge } = m3;
-const { WEAPONS } = m5;
-const { CODE_ERROR, fromCode, putFirst, putWeapons, readFirst, readForge } = m11;
+const { WEAPONS } = m4;
+const { CODE_ERROR, fromCode, putFirst, putWeapons, readFirst, readForge } = m12;
 
 const KEY = 'mhws-pl-start', TYPES = Object.keys(WEAPONS), names = Object.fromEntries(TYPES.map(w => [w, WEAPONS[w].zh]));
 const FINDER = 'https://apeshinzo78.github.io/GogmaSeedFinder/';
@@ -2141,72 +2188,19 @@ function startInput(e) {
 }
 return { link, forgetStart, startView, startActions, startInput };
 })();
-// site/backup.js
-const m13 = (() => {
-const { normalizePlanner } = m9;
-const { esc } = m4;
-const { pickFile, redraw, refreshPlanner, replaceAll, settings } = m3;
-const { forgetStart } = m12;
-
-const today = (now = new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-function download(name, type, text) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
-
-const KIND = 'mhws-gogma-planner', VERSION = 1;
-const backupText = (planner, saved) => JSON.stringify({ kind: KIND, version: VERSION, saved, planner }, null, 1);
-function readBackup(text) {
-  let file = null;
-  try { file = JSON.parse(text.replace(/^\ufeff/, '')); } catch {}
-  if (file?.kind !== KIND || !file.planner || typeof file.planner !== 'object') throw new Error('這個檔案不是抽選規劃的備份。要選的是「存備份」下載的那個檔案。');
-  if (!(file.version <= VERSION)) throw new Error('這個備份是比較新的網頁存的。請重新整理這一頁，再讀一次。');
-  try { return { saved: /^\d{4}-\d\d-\d\d$/.test(file.saved) ? file.saved : null, planner: normalizePlanner(file.planner) }; } catch (error) { throw new Error(`這個備份讀不出來：${error.message}`); }
-}
-const isEmpty = p => p.seed === null && ![p.targets, p.parked, Object.keys(p.usual)].some(list => list.length) && [...Object.values(p.counters.forge), p.counters.reset, p.counters.skill].every(n => n === null);
-
-let waiting = null; // the backup the dialog asks about
-const says = p => `${p.targets.length} 把武器${p.seed === null ? '，沒有種子' : `，基準種子 ${p.seed}`}${p.parked.length ? `，另外 ${p.parked.length} 個種子的計數` : ''}`;
-async function putBack() {
-  const planner = waiting; waiting = null; if (!planner) return;
-  await replaceAll(planner, `已讀回備份：${says(planner)}`);
-  forgetStart(); redraw();
-}
-async function readFile(file, openDialog) {
-  if (file.size > 5000000) throw new Error('檔案太大，不像是抽選規劃的備份。');
-  const { saved, planner } = readBackup(await file.text());
-  if (await refreshPlanner()) redraw(); // what it would replace, also when that came from another tab
-  waiting = planner;
-  if (isEmpty(settings())) return putBack();
-  openDialog('讀回備份', `<p>「${esc(file.name)}」${saved ? `是 ${saved} 存的，` : ''}有 ${says(planner)}。</p><p class="notebar warn">讀回會整份取代現在的設定（${says(settings())}），不會合併。</p>`, '<button class="ghost" data-action="close">取消</button><button class="primary" data-action="backup-put">取代並讀回</button>');
-}
-
-const backupActions = ({ toast, openDialog }) => ({
-  async 'backup-save'() { download(`抽選規劃備份_${today()}.json`, 'application/json', backupText(settings(), today())); toast('已下載備份檔。換裝置或清掉瀏覽資料之後，按「讀備份」選它就會回來。'); },
-  async 'backup-read'() { pickFile('backup-file', file => readFile(file, openDialog)); },
-  'backup-put': putBack,
-});
-return { today, backupText, readBackup, isEmpty, backupActions };
-})();
 // site/notice.js
 const m14 = (() => {
-const { isEmpty } = m13;
-const { link } = m12;
+const { fileButtons } = m3;
+const { link } = m13;
 
-function headView(p) {
-  const button = (action, text) => `<button class="ghost" data-action="${action}">${text}</button>`;
-  return `<header class="page-head"><div><h1>巨戟武器抽選規劃<span class="site-tag">非官方工具</span></h1><p class="page-meta">魔物獵人 荒野 · 替多把武器排出製作、復原強化、技能重抽各該抽到第幾次</p></div>
-    <div class="page-actions">${isEmpty(p) ? '' : button('backup-save', '存備份')}${button('backup-read', '讀備份')}</div></header>`;
-}
+const headView = p => `<header class="page-head"><div><h1>巨戟武器抽選規劃<span class="site-tag">非官方工具</span></h1><p class="page-meta">魔物獵人 荒野 · 替多把武器排出製作、復原強化、技能重抽各該抽到第幾次</p></div>
+    ${fileButtons(p)}</header>`;
 const SOURCE = 'https://github.com/MartinChen217/MHWilds-Gogma-Planner';
 const footView = upstream => `<section class="panel site-notice"><h2>關於這個網頁</h2><ul>
   <li><b>非官方工具</b>，和 CAPCOM 沒有關係。《魔物獵人 荒野》和遊戲內名稱的權利屬於 CAPCOM。結果是照玩家研究出的規則推算，不保證和遊戲完全一致。</li>
   <li>抽選規則和技能的中文名稱來自 ${link('https://github.com/apeshinzo78/GogmaSeedFinder', 'Gogma Seed Finder')}（© 2026 apeshinzo78，MIT 授權${upstream ? `，已對照 ${upstream.committed} 的版本` : ''}），它的依據是 WiseHorror 的 ${link('https://www.nexusmods.com/monsterhunterwilds/mods/4705', 'Gogma Artian Roll Planner')}。<button class="link-button" data-action="site-licence">授權全文</button></li>
   <li>這個網頁的${link(SOURCE, '原始碼')}在 GitHub，作者自己寫的部分採 MIT 授權。</li>
-  <li>所有計算都在你的瀏覽器裡完成，種子和設定不會傳出去。設定只存在這個瀏覽器，清掉瀏覽資料就會不見；要留著或換裝置，用最上面的「存備份」和「讀備份」。</li></ul></section>`;
+  <li>所有計算都在你的瀏覽器裡完成，種子和設定不會傳出去。設定只存在這個瀏覽器，清掉瀏覽資料就會不見；要留著或換裝置，用最上面的「匯出」存成檔案，再用「匯入」放回來。</li></ul></section>`;
 
 const MIT = `MIT License
 
@@ -2268,10 +2262,10 @@ return { SKILL_NAMES };
 // site/main.js
 const m16 = (() => {
 const { initPlanner, openPlanner, refreshPlanner, plannerView, plannerAction, plannerChange, plannerAfterRender } = m3;
-const { createFrame, esc, store } = m4;
-const { createLocal, memory, putAside } = m10;
-const { startActions, startInput, startView } = m12;
-const { backupActions } = m13;
+const { fileActions } = m7;
+const { createFrame, esc, store } = m6;
+const { createLocal, memory, putAside } = m11;
+const { forgetStart, startActions, startInput, startView } = m13;
 const { footView, headView, licence } = m14;
 const { SKILL_NAMES } = m15;
 
@@ -2281,7 +2275,7 @@ try { localStorage.setItem('mhws-pl-test', '1'); localStorage.removeItem('mhws-p
 
 const failed = error => { const place = modal.open && modal.querySelector('#dialog-error'); if (place) place.textContent = error.message; else frame.toast(error.message); };
 const frame = createFrame(modal, { failed, action: button => { const name = button.dataset.action; return own[name] ? own[name](button) : plannerAction(name, button); } });
-const own = { ...startActions(frame), ...backupActions(frame), close: async () => frame.closeDialog(), 'site-licence': async () => frame.openDialog('授權全文', licence, '<button class="primary" data-action="close">關閉</button>') };
+const own = { ...startActions(frame), ...fileActions({ ...frame, error: failed, after: forgetStart }), close: async () => frame.closeDialog(), 'site-licence': async () => frame.openDialog('授權全文', licence, '<button class="primary" data-action="close">關閉</button>') };
 function render() {
   root.innerHTML = `<main class="main"><div class="main-inner">${plannerView()}</div></main>`;
   plannerAfterRender();
