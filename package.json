@@ -1,6 +1,6 @@
 {
   "name": "mhwilds-gogma-planner",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Schedules the rolls of many Gogma Artian weapons in Monster Hunter Wilds (unofficial, Traditional Chinese)",
   "private": true,
   "type": "module",

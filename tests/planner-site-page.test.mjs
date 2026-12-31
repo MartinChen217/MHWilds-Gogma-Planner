@@ -11,9 +11,9 @@ import { emptyPlanner, normalizePlanner } from '../lib/planner/index.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url)).replaceAll('\\', '/'), plain = value => JSON.parse(JSON.stringify(value)), words = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const { code } = bundle('entry', { entry: `import { initPlanner, openPlanner, plannerView, plannerAction } from '${root}public/planner.js';
 import { startActions, startInput, startView } from '${root}site/start.js';
-import { backupActions, backupText, isEmpty, readBackup } from '${root}site/backup.js';
+import { backupActions, backupText, isEmpty, readBackup, today } from '${root}site/backup.js';
 import { footView, headView, licence } from '${root}site/notice.js';
-export const all = { initPlanner, openPlanner, plannerView, plannerAction, startActions, startInput, startView, backupActions, backupText, isEmpty, readBackup, footView, headView, licence };\n` });
+export const all = { initPlanner, openPlanner, plannerView, plannerAction, startActions, startInput, startView, backupActions, backupText, isEmpty, readBackup, today, footView, headView, licence };\n` });
 const last = code.match(/^const (m\d+) = /gm).length;
 
 // The page with a browser that keeps `kept`. type(): what is entered in a field; act(): a click on a button; html(): what is drawn then.
@@ -58,7 +58,7 @@ test('the page begins with three steps, and has the routes after them', async ()
   for (const weapon of ['bow', 'gs', 'cb', 'cb', 'hbg']) await p.act('start-pick', { weapon }); await p.act('start-weapons'); assert.equal(step(p.html()), '3 填製作計數'); assert.deepEqual([...p.html().matchAll(/id="st-forge-(\w+)"/g)].map(m => m[1]), ['gs', 'hbg', 'bow'], 'cb was picked and taken back');
   const later = await page(null, p.kept); assert.deepEqual([step(later.html()), later.html().match(/aria-pressed="true"/g).length], ['3 填製作計數', 3], 'on another day');
   p.type('st-forge-gs', '7x'); await p.act('start-done'); assert.match(p.html(), /大劍的製作計數要填/); assert.equal(p.now().targets.length, 0); p.type('st-forge-gs', '7'); await p.act('start-done');
-  assert.deepEqual([p.now().targets.map(t => t.weapon), p.now().counters.forge.gs, p.now().counters.forge.bow], [['gs', 'hbg', 'bow'], 7, null]); assert.match(p.said(), /^路線排好了/); const html = p.html(); assert.doesNotMatch(html, /class="panel st"|匯入舊版設定/); assert.match(html, /pl-strip/); assert.match(html, /匯出路線/); assert.match(html, /<option value="gs" selected>/); assert.equal(html.match(/class="pl-editor"/g).length, 1, 'the first is open');
+  assert.deepEqual([p.now().targets.map(t => t.weapon), p.now().counters.forge.gs, p.now().counters.forge.bow], [['gs', 'hbg', 'bow'], 7, null]); assert.match(p.said(), /^路線排好了/); const html = p.html(); assert.doesNotMatch(html, /class="panel st"|匯入舊版設定|匯出路線/); assert.match(html, /pl-strip/); assert.match(html, /<option value="gs" selected>/); assert.equal(html.match(/class="pl-editor"/g).length, 1, 'the first is open');
   await p.act('pl-add'); assert.deepEqual([p.now().targets.at(-1).weapon, p.now().targets.at(-1).attr], ['bow', 'water'], 'of the type added last'); assert.equal((await page(null, p.kept)).html().match(/class="pl-row /g).length, 4);
 });
 
@@ -87,6 +87,11 @@ test('the usual slots a visitor has added are stored, backed up and brought back
   const back = await page(); await back.act('backup-read'); await back.read('b.json', later.seen.files[0].href.text); assert.deepEqual(back.now(), p.now());
   const { usual, ...old } = JSON.parse(later.seen.files[0].href.text).planner; await back.act('backup-read'); await back.read('old.json', JSON.stringify({ kind: 'mhws-gogma-planner', version: 1, planner: old })); await back.act('backup-put'); assert.deepEqual(back.now().usual, {}, 'one from before there were any: all is replaced'); await back.undo(); assert.deepEqual(back.now().usual, usual);
   assert.equal(back.isEmpty(normalizePlanner({})), true); assert.equal(back.isEmpty(normalizePlanner({ usual })), false, 'something to lose');
+});
+
+test('the day in the name of a backup is the day where the visitor is', async () => {
+  const { today } = await page();
+  assert.equal(today(new Date(2026, 11, 26, 0, 30)), '2026-12-26', 'half past midnight: in Greenwich it is still the day before'); assert.equal(today(new Date(2027, 0, 5, 23, 59)), '2027-01-05'); assert.match(today(), /^\d{4}-\d\d-\d\d$/);
 });
 
 test('what is no backup changes nothing and says why', async () => {

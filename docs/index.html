@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q6nqLSIkm1+pByaT3wTDyYwKnHdw8DMcRjUEx7xlqQE='; style-src 'sha256-6Ws9JHjyaIJEijnrNEVOaFsp5IPWPiDvjaIXBOdHaco='; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tWcxHWC18sdODv69AfJtd2hJBK8xqcN7coKtNmpuBKM='; style-src 'sha256-6Ws9JHjyaIJEijnrNEVOaFsp5IPWPiDvjaIXBOdHaco='; img-src data:; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#0b1119">
   <title>巨戟武器抽選規劃｜魔物獵人 荒野</title>
   <meta name="description" content="填入種子和計數，替多把巨戟武器排出製作、復原強化和技能重抽各該抽到第幾次。非官方工具，設定只存在你的瀏覽器。">
@@ -941,7 +941,7 @@ function plannerView() {
   if (!data) return '<div class="loading">正在讀取抽選規劃…</div>';
   const { planner, plan } = data, n = planner.targets.length;
   const head = app.site ? app.site.head(planner) : `<header class="page-head"><div><h1>抽選規劃</h1><p class="page-meta">${n ? `${n} 把目標 · ` : ''}往後預測 ${num(T().horizon)} 次</p></div>
-    <div class="page-actions"><button class="ghost" data-action="pl-import">匯入舊版設定</button>${n ? `<button class="ghost" data-action="pl-export"${picks(planner).length ? ` title="只匯出選的 ${picks(planner).length} 把"` : ''}>匯出路線</button>` : ''}</div></header>`;
+    <div class="page-actions"><button class="ghost" data-action="pl-import">匯入舊版設定</button></div></header>`;
   if (app.site && !n) return head + app.site.start(planner) + about();
   const strip = `<div class="pl-strip${ui.rules ? ' rules' : ''}">${counters(planner)}${n ? toolbar(planner) : ''}</div>`;
   if (!n) return head + strip + `<section class="panel"><p class="plan-summary">還沒有武器目標</p><p class="hint">先在上方填入基準種子和目前的三個計數，再按「新增武器」。用過舊的單檔規劃器的話，按「匯入舊版設定」選它存下來的 JSON，目標、計數和完成狀態會一起帶進來。</p></section>` + about();
@@ -1297,7 +1297,6 @@ async function plannerAction(a, button) {
     case 'pl-seed-use': return changeSeed('switch', Number(button.dataset.seed));
     case 'pl-seed-delete': return deleteSeed(Number(button.dataset.seed));
     case 'pl-goto': return flash(id)?.scrollIntoView({ block: 'center' });
-    case 'pl-export': return exportCsv();
     case 'pl-import': return pickImport();
     case 'pl-import-confirm': return runImport();
   }
@@ -1368,28 +1367,7 @@ async function replaceAll(planner, message) {
   app.closeDialog(); redraw();
   app.toast(message, '復原', () => save(p => { become(p, before); forget(); }));
 }
-const today = (now = new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-function download(name, type, text) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
-function exportCsv() {
-  const { planner, plan } = data, cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['優先', '武器', '屬性', '瓶種', '加成配置', '系列技能條件', '團體技能條件', '製作距離', '製作後計數', '製作五格', '復原距離', '復原後計數', '復原方式', '復原五格', '技能距離', '技能後計數', '系列技能', '團體技能', '製作完成', '復原完成', '技能完成'];
-  const few = picks(planner).length, lines = planner.targets.flatMap((t, i) => {
-    const r = plan.rows[i]; if (r.hidden === 'put-away') return [];
-    const f = r.forge?.status === 'planned' ? r.forge : null, z = r.reset?.status === 'planned' ? r.reset : null, s = r.skill?.status === 'planned' ? r.skill : null;
-    return [[i + 1, T().weapons[t.weapon], T().attributes[t.attr], phialName(t) || '', layoutText(t), seriesText(t), t.group === 'any' ? '不限' : `必須${groupZh(t.group)}`,
-      f ? f.n : '', f ? f.after : '', f ? f.cats.map(c => catName(c, t).zh).join('') : '', z ? z.n : '', z ? z.after : '', z ? (z.mode === 'keep' ? '保留加成' : '重置加成') : '', z ? z.ids.map(x => bonusShort(x, t)).join(' ') : '',
-      s ? s.n : '', s ? s.after : '', s ? zh(T().series[s.series]) : '', s ? zh(T().groups[s.group]) : '', ...STAGES.map(k => t.done[k] ? '已完成' : '未完成')]];
-  });
-  download(`抽選路線_${today()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + [head, ...lines].map(l => l.map(cell).join(',')).join('\r\n'));
-  app.toast(few ? `已下載選的 ${few} 把的路線（CSV），收著的 ${planner.targets.length - few} 把不在裡面` : '已下載目前的路線（CSV）');
-}
-return { initPlanner, openPlanner, refreshPlanner, markHtml, showForge, settings, redraw, save, plannerView, plannerAfterRender, openWeapon, plannerAction, plannerChange, pickFile, replaceAll, today, download };
+return { initPlanner, openPlanner, refreshPlanner, markHtml, showForge, settings, redraw, save, plannerView, plannerAfterRender, openWeapon, plannerAction, plannerChange, pickFile, replaceAll };
 })();
 // public/frame.js
 const m4 = (() => {
@@ -2173,8 +2151,17 @@ return { link, forgetStart, startView, startActions, startInput };
 const m13 = (() => {
 const { normalizePlanner } = m9;
 const { esc } = m4;
-const { download, pickFile, redraw, refreshPlanner, replaceAll, settings, today } = m3;
+const { pickFile, redraw, refreshPlanner, replaceAll, settings } = m3;
 const { forgetStart } = m12;
+
+const today = (now = new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
 
 const KIND = 'mhws-gogma-planner', VERSION = 1;
 const backupText = (planner, saved) => JSON.stringify({ kind: KIND, version: VERSION, saved, planner }, null, 1);
@@ -2208,7 +2195,7 @@ const backupActions = ({ toast, openDialog }) => ({
   async 'backup-read'() { pickFile('backup-file', file => readFile(file, openDialog)); },
   'backup-put': putBack,
 });
-return { backupText, readBackup, isEmpty, backupActions };
+return { today, backupText, readBackup, isEmpty, backupActions };
 })();
 // site/notice.js
 const m14 = (() => {
@@ -2218,7 +2205,7 @@ const { link } = m12;
 function headView(p) {
   const button = (action, text) => `<button class="ghost" data-action="${action}">${text}</button>`;
   return `<header class="page-head"><div><h1>巨戟武器抽選規劃<span class="site-tag">非官方工具</span></h1><p class="page-meta">魔物獵人 荒野 · 替多把武器排出製作、復原強化、技能重抽各該抽到第幾次</p></div>
-    <div class="page-actions">${isEmpty(p) ? '' : button('backup-save', '存備份')}${button('backup-read', '讀備份')}${p.targets.length ? button('pl-export', '匯出路線') : ''}</div></header>`;
+    <div class="page-actions">${isEmpty(p) ? '' : button('backup-save', '存備份')}${button('backup-read', '讀備份')}</div></header>`;
 }
 const SOURCE = 'https://github.com/MartinChen217/MHWilds-Gogma-Planner';
 const footView = upstream => `<section class="panel site-notice"><h2>關於這個網頁</h2><ul>

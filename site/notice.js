@@ -5,7 +5,7 @@ import { link } from './start.js';
 export function headView(p) {
   const button = (action, text) => `<button class="ghost" data-action="${action}">${text}</button>`;
   return `<header class="page-head"><div><h1>巨戟武器抽選規劃<span class="site-tag">非官方工具</span></h1><p class="page-meta">魔物獵人 荒野 · 替多把武器排出製作、復原強化、技能重抽各該抽到第幾次</p></div>
-    <div class="page-actions">${isEmpty(p) ? '' : button('backup-save', '存備份')}${button('backup-read', '讀備份')}${p.targets.length ? button('pl-export', '匯出路線') : ''}</div></header>`;
+    <div class="page-actions">${isEmpty(p) ? '' : button('backup-save', '存備份')}${button('backup-read', '讀備份')}</div></header>`;
 }
 export const SOURCE = 'https://github.com/MartinChen217/MHWilds-Gogma-Planner';
 // upstream: the version of Gogma Seed Finder the rules were compared with, {committed: day}

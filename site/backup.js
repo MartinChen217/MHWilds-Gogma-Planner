@@ -1,8 +1,18 @@
 // The backup of the public page: a file with all settings, and the way back from it.
 import { normalizePlanner } from '../lib/planner/index.mjs';
 import { esc } from '../public/frame.js';
-import { download, pickFile, redraw, refreshPlanner, replaceAll, settings, today } from '../public/planner.js';
+import { pickFile, redraw, refreshPlanner, replaceAll, settings } from '../public/planner.js';
 import { forgetStart } from './start.js';
+
+// Today where the visitor is (toISOString gives the day in Greenwich: in Taiwan yesterday's until 8 in the morning).
+export const today = (now = new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+function download(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
 
 const KIND = 'mhws-gogma-planner', VERSION = 1;
 export const backupText = (planner, saved) => JSON.stringify({ kind: KIND, version: VERSION, saved, planner }, null, 1);

@@ -123,7 +123,7 @@ export function plannerView() {
   if (!data) return '<div class="loading">正在讀取抽選規劃…</div>';
   const { planner, plan } = data, n = planner.targets.length;
   const head = app.site ? app.site.head(planner) : `<header class="page-head"><div><h1>抽選規劃</h1><p class="page-meta">${n ? `${n} 把目標 · ` : ''}往後預測 ${num(T().horizon)} 次</p></div>
-    <div class="page-actions"><button class="ghost" data-action="pl-import">匯入舊版設定</button>${n ? `<button class="ghost" data-action="pl-export"${picks(planner).length ? ` title="只匯出選的 ${picks(planner).length} 把"` : ''}>匯出路線</button>` : ''}</div></header>`;
+    <div class="page-actions"><button class="ghost" data-action="pl-import">匯入舊版設定</button></div></header>`;
   if (app.site && !n) return head + app.site.start(planner) + about();
   // what is used while scrolling the list stays on screen, in one block: counters, add, schedule and filters
   const strip = `<div class="pl-strip${ui.rules ? ' rules' : ''}">${counters(planner)}${n ? toolbar(planner) : ''}</div>`;
@@ -507,7 +507,6 @@ export async function plannerAction(a, button) {
     case 'pl-seed-use': return changeSeed('switch', Number(button.dataset.seed));
     case 'pl-seed-delete': return deleteSeed(Number(button.dataset.seed));
     case 'pl-goto': return flash(id)?.scrollIntoView({ block: 'center' });
-    case 'pl-export': return exportCsv();
     case 'pl-import': return pickImport();
     case 'pl-import-confirm': return runImport();
   }
@@ -582,26 +581,4 @@ export async function replaceAll(planner, message) {
   if (planner.targets.length && !planner.targets.some(t => t.weapon === ui.forgeWeapon)) showForge(planner.targets[0].weapon);
   app.closeDialog(); redraw();
   app.toast(message, '復原', () => save(p => { become(p, before); forget(); }));
-}
-// Today where the user is (toISOString gives the day in Greenwich: in Taiwan yesterday's until 8 in the morning).
-export const today = (now = new Date()) => [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
-export function download(name, type, text) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name;
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
-function exportCsv() {
-  const { planner, plan } = data, cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = ['優先', '武器', '屬性', '瓶種', '加成配置', '系列技能條件', '團體技能條件', '製作距離', '製作後計數', '製作五格', '復原距離', '復原後計數', '復原方式', '復原五格', '技能距離', '技能後計數', '系列技能', '團體技能', '製作完成', '復原完成', '技能完成'];
-  const few = picks(planner).length, lines = planner.targets.flatMap((t, i) => {
-    const r = plan.rows[i]; if (r.hidden === 'put-away') return [];
-    const f = r.forge?.status === 'planned' ? r.forge : null, z = r.reset?.status === 'planned' ? r.reset : null, s = r.skill?.status === 'planned' ? r.skill : null;
-    return [[i + 1, T().weapons[t.weapon], T().attributes[t.attr], phialName(t) || '', layoutText(t), seriesText(t), t.group === 'any' ? '不限' : `必須${groupZh(t.group)}`,
-      f ? f.n : '', f ? f.after : '', f ? f.cats.map(c => catName(c, t).zh).join('') : '', z ? z.n : '', z ? z.after : '', z ? (z.mode === 'keep' ? '保留加成' : '重置加成') : '', z ? z.ids.map(x => bonusShort(x, t)).join(' ') : '',
-      s ? s.n : '', s ? s.after : '', s ? zh(T().series[s.series]) : '', s ? zh(T().groups[s.group]) : '', ...STAGES.map(k => t.done[k] ? '已完成' : '未完成')]];
-  });
-  download(`抽選路線_${today()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + [head, ...lines].map(l => l.map(cell).join(',')).join('\r\n'));
-  app.toast(few ? `已下載選的 ${few} 把的路線（CSV），收著的 ${planner.targets.length - few} 把不在裡面` : '已下載目前的路線（CSV）');
 }
