@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tWcxHWC18sdODv69AfJtd2hJBK8xqcN7coKtNmpuBKM='; style-src 'sha256-6Ws9JHjyaIJEijnrNEVOaFsp5IPWPiDvjaIXBOdHaco='; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n+Efoq1zuxYGF7VFeBjCu7pPR6PUy4lPUAzV4An2x8o='; style-src 'sha256-6Ws9JHjyaIJEijnrNEVOaFsp5IPWPiDvjaIXBOdHaco='; img-src data:; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#0b1119">
   <title>巨戟武器抽選規劃｜魔物獵人 荒野</title>
   <meta name="description" content="填入種子和計數，替多把巨戟武器排出製作、復原強化和技能重抽各該抽到第幾次。非官方工具，設定只存在你的瀏覽器。">
@@ -980,7 +980,7 @@ function nextCards(planner, plan) {
       <div class="pl-next-title">${markHtml(t)}<button class="pl-next-name" data-action="pl-goto" data-id="${esc(t.id)}" title="在下面的表格找到這一把">${nameHtml(t)}</button>${phialChip(t)}</div>
       <div class="pl-next-line"><div class="pl-go"><b>+${num(roll.n)} ${unit(stage)}</b><span>→ 計數</span><b>${num(roll.after)}</b></div>
         <button class="small" id="pl-got-${stage}-${stage === 'forge' ? t.weapon : 'all'}" data-action="pl-got" data-id="${esc(t.id)}" data-stage="${stage}" aria-label="抽到了：${esc(targetName(t))}的${STAGE_NAME[stage]}">抽到了</button></div>
-      <div class="pl-result">${rollResult(planner, stage, roll, t)}</div>
+      <div class="pl-result">${rollResult(stage, roll, t)}</div>
     </article>`;
   return `<section class="panel pl-next" aria-label="下一步"><div class="pl-next-head"><h2>下一步</h2><span class="hint">抽到後按「抽到了」：自動勾完成，上面的計數也跟著改。</span></div>
     <div class="pl-next-cards">${steps.map(card).join('')}</div>${wayLines(planner, plan)}</section>`;
@@ -988,7 +988,7 @@ function nextCards(planner, plan) {
 function wayLines(planner, plan) {
   return waySteps(planner, plan).map(({ stage, next, steps }) => {
     const one = ({ index, target: t, roll }, k) => `<span class="pl-way-one" title="會抽到：${esc(rollText(stage, roll, t))}"><span class="pl-pick ${look(t)}">${pickName(t, index)}<span>・${esc(T().weapons[t.weapon])}</span></span>
-      <span>+${num(roll.n)} ${unit(stage)} → <b>${num(roll.after)}</b></span>${howText(planner, stage, roll)}
+      <span>+${num(roll.n)} ${unit(stage)} → <b>${num(roll.after)}</b></span>${howText(stage, roll)}
       <button class="small" id="pl-way-${stage}-${stage === 'forge' ? t.weapon : 'all'}-${k}" data-action="pl-got" data-id="${esc(t.id)}" data-stage="${stage}" aria-label="抽到了：${esc(targetName(t))}的${STAGE_NAME[stage]}">抽到了</button></span>`;
     return `<div class="pl-way"><span><b>順路</b> ${laneName(stage, steps[0].target)}抽到第 ${next + 1} 把之前，會先經過收著的武器要的結果：</span>${steps.map(one).join('')}</div>`;
   }).join('');
@@ -1010,7 +1010,7 @@ function summary(planner, plan) {
   return `<section class="attention pl-summary" aria-label="進度摘要">${parts.join('')}</section>`;
 }
 
-const MODES = [['flexible', '智慧省次數'], ['strict', '嚴格順序']], KEEPS = [['off', '只用重置加成'], ['mixed', '重置＋保留'], ['only', '只看保留加成']];
+const MODES = [['flexible', '智慧省次數'], ['strict', '嚴格順序']], KEEPS = [['off', '重置加成'], ['only', '保留加成']];
 function toolbar(planner) {
   const chosen = [[MODES, planner.mode], [KEEPS, planner.keep]].map(([items, now]) => items.find(([v]) => v === now)[1]).concat(ui.hideDone ? '隱藏已完成' : []).join('・');
   const seg = (action, current, items) => `<div class="segmented">${items.map(([v, label]) => `<button data-action="${action}" data-value="${v}" aria-pressed="${v === current}">${label}</button>`).join('')}</div>`;
@@ -1033,7 +1033,7 @@ function table(planner, plan) {
     list.sort((a, b) => rank(a) - rank(b) || (rank(a) ? 0 : dir * (a.row[ui.sort].n - b.row[ui.sort].n)) || a.i - b.i);
   }
   const th = (key, label, short, sub = '') => `<button class="pl-th ${ui.sort === key ? 'on' : ''}" data-action="pl-sort" data-key="${key}" aria-label="依${label}排序"><span class="pl-full">${label}</span><span class="pl-short">${short}</span>${sub ? `<span class="pl-sub">${sub}</span>` : ''}<i aria-hidden="true">${ui.sort === key ? (ui.dir === 'asc' ? '↑' : '↓') : ''}</i></button>`;
-  const notice = hidden.length ? `<div class="notebar pl-hidden">只看保留加成：有 ${hidden.length} 把武器現在不能用保留加成，沒有列出（${Object.entries(HIDDEN_REASON).map(([k, text]) => [text, hidden.filter(x => x.row.hidden === k).length]).filter(x => x[1]).map(([text, count]) => `${text} ${count} 把`).join('、')}）。</div>` : '';
+  const notice = hidden.length ? `<div class="notebar pl-hidden">保留加成：有 ${hidden.length} 把武器現在不能用，沒有列出（${Object.entries(HIDDEN_REASON).map(([k, text]) => [text, hidden.filter(x => x.row.hidden === k).length]).filter(x => x[1]).map(([text, count]) => `${text} ${count} 把`).join('、')}）。</div>` : '';
   const rows = list.map(x => rowHtml(planner, x.t, x.i, x.row)).join('') || `<p class="quiet">${hidden.length ? `${picks(planner).length ? '選的武器裡' : ''}沒有可以用保留加成的武器。要用保留加成，武器的製作要勾選完成，並填上現有五格。` : '已完成的武器都收起來了。'}</p>`;
   return `${notice}<section class="panel pl-table" aria-label="武器目標與抽選路線"><div class="pl-inner">
     <div class="pl-line pl-head"><span class="pl-sortby">排序</span>${th('priority', '優先／武器', '優先')}${th('forge', '製作', STAGE_SHORT.forge, '機械生產加成')}${th('reset', '復原強化', STAGE_SHORT.reset, '復原加成')}${th('skill', '系列／團體技能', STAGE_SHORT.skill)}</div>
@@ -1064,12 +1064,12 @@ function soulNote(planner, s) {
   });
   return list.length ? `<div class="pl-souls${shown[0].n === firstSoul() ? ' near' : ''}" title="從目前的計數往後，最近一次抽到霸主之魂的位置。只供參考，不影響排程。"><span>${esc(zh(T().groups[T().lordsSoul]))}</span><ul>${list.join('')}</ul></div>` : '';
 }
-const NONE_REASON = { 'counts-invalid': '加成配置不成立', 'source-missing': '要先填現有五格，才能預測保留加成', 'source-incomplete': '現有五格要填滿五格', 'source-mismatch': '現有五格和加成配置不符', 'keep-incompatible': '想要的五格和現有五格不符' };
-const howText = (planner, stage, s) => stage === 'reset' && planner.keep !== 'off' ? `<span class="pl-how">${s.mode === 'keep' ? '保留加成' : '重置加成'}</span>` : '';
+const NONE_REASON = { 'counts-invalid': '加成配置不成立', 'keep-incompatible': '想要的五格和現有五格不符' };
+const howText = (stage, s) => stage === 'reset' && s.mode === 'keep' ? '<span class="pl-how">保留加成</span>' : '';
 const rollText = (stage, s, t) => stage === 'forge' ? s.cats.map(c => catName(c, t).zh).join(' ') : stage === 'reset' ? s.ids.map(id => bonusShort(id, t)).join(' ') : `${zh(T().series[s.series])}／${zh(T().groups[s.group])}`;
-function rollResult(planner, stage, s, t) {
+function rollResult(stage, s, t) {
   if (stage === 'forge') return s.cats.map(c => `<span class="chip">${catName(c, t).zh}</span>`).join('');
-  if (stage === 'reset') return s.ids.map(id => `<span class="chip ${bonusOf(id).ex ? 'pl-ex' : ''}">${bonusShort(id, t)}</span>`).join('') + howText(planner, stage, s);
+  if (stage === 'reset') return s.ids.map(id => `<span class="chip ${bonusOf(id).ex ? 'pl-ex' : ''}">${bonusShort(id, t)}</span>`).join('') + howText(stage, s);
   return `<span>${esc(zh(T().series[s.series]))}</span>${s.soul ? `<span class="chip teal${s.n === firstSoul() ? ' near' : ''}">${esc(zh(T().groups[s.group]))}</span>` : `<span class="muted">／ ${esc(zh(T().groups[s.group]))}</span>`}`;
 }
 function stageCell(planner, t, stage, s) {
@@ -1080,9 +1080,9 @@ function stageCell(planner, t, stage, s) {
     const horizon = stage === 'forge' ? data.plan.horizon.forge[t.weapon] : data.plan.horizon[stage];
     const why = !data.plan.ready ? '尚未填基準種子' : s.reason === 'counter-missing' ? `尚未填${stage === 'forge' ? T().weapons[t.weapon] + '的製作' : STAGE_NAME[stage]}計數` : NONE_REASON[s.reason];
     if (why) return cell(' pl-wait', `<span>${why}</span>`);
-    return cell(' pl-none', `<b>${num(horizon)} ${unit(stage)}內無解</b>${stage === 'reset' && planner.keep === 'off' ? '<span class="pl-hint">可改用保留加成，或放寬加成配置</span>' : ''}`);
+    return cell(' pl-none', `<b>${num(horizon)} ${unit(stage)}內無解</b>${stage === 'reset' && planner.keep === 'off' ? `<span class="pl-hint">${t.done.forge ? '' : '製作完成後'}可改用保留加成，或放寬加成配置</span>` : ''}`);
   }
-  return cell(s.rank === 1 ? ' next' : '', `<div class="pl-go"><b>+${num(s.n)} ${unit(stage)}</b><span>→ 計數</span><b>${num(s.after)}</b>${s.rank === 1 ? '<span class="pl-tag">下一個</span>' : ''}</div><div class="pl-result">${rollResult(planner, stage, s, t)}</div>${stage === 'skill' ? soulNote(planner, s) : ''}`);
+  return cell(s.rank === 1 ? ' next' : '', `<div class="pl-go"><b>+${num(s.n)} ${unit(stage)}</b><span>→ 計數</span><b>${num(s.after)}</b>${s.rank === 1 ? '<span class="pl-tag">下一個</span>' : ''}</div><div class="pl-result">${rollResult(stage, s, t)}</div>${stage === 'skill' ? soulNote(planner, s) : ''}`);
 }
 
 function editor(planner, t, i) {
@@ -1127,9 +1127,9 @@ function countsBox(planner, t, valid) {
 
 function keepBox(planner, t) {
   const id = esc(t.id), open = ui.keepOpen.has(t.id), filled = t.source.filter(Boolean).length, wanted = t.keep.filter(x => x !== null), can = catsOf(t);
-  const status = filled === 5 ? `現有五格：${t.source.map(c => catName(c, t).zh).join(' ')}` : filled ? `現有五格只填了 ${filled} 格` : t.done.forge ? '還沒填現有五格' : '還沒填現有五格（製作未完成時，會先用排到的那把的五格）';
+  const status = filled === 5 ? `現有五格：${t.source.map(c => catName(c, t).zh).join(' ')}` : filled ? `現有五格只填了 ${filled} 格` : '還沒填現有五格';
   const want = wanted.length ? `想要：${wanted.map(b => bonusShort(b, t)).join(' ')}` : '想要的階級不限';
-  const off = planner.keep === 'off' ? '「復原來源」選了只用重置加成，目前不會用到。' : '';
+  const off = planner.keep === 'off' ? '「復原來源」選了重置加成，目前不會用到。' : '';
   const body = !open ? '' : `<div class="pl-keep-body">
     <p class="hint">現有五格：照武器上復原加成由上到下的順序，只選種類，不用管 Ⅱ／Ⅲ／EX。保留加成會留住每一格的種類，只重抽階級。</p>
     <div class="pl-five">${t.source.map((c, slot) => `<label>第 ${slot + 1} 格<select id="pl-f-${id}-source-${slot}" data-pl="source" data-slot="${slot}" data-id="${id}">${option('', '未設定', c)}${CATS.filter(k => k === c || can.includes(k)).map(k => option(k, catName(k, t).name, c)).join('')}</select></label>`).join('')}</div>
@@ -1612,7 +1612,7 @@ function normalizePlanner(input = {}) {
     seed,
     counters: countersOf(input.counters),
     mode: input.mode === 'strict' ? 'strict' : 'flexible',
-    keep: ['only', 'mixed'].includes(input.keep) ? input.keep : 'off',
+    keep: input.keep === 'only' ? 'only' : 'off', // until 2026-12-31 there was 'mixed', too
     targets,
     only: onlyOf(input.only, targets),
     usual: usualOf(input.usual),
@@ -1728,13 +1728,13 @@ function cached(key, make) {
 }
 
 function suitable(horizon, at) {
-  const found = []; let n = 0, places = 0;
+  const found = []; let n = 0;
   return {
-    first(count) { while (places < count && n < horizon) { const here = at(++n); if (here.length) { found.push(...here); places++; } } return found; },
-    after(position) { for (let k = position + 1; k <= horizon; k++) { const here = at(k); if (here.length) return here[0]; } return null; },
+    first(count) { while (found.length < count && n < horizon) { const here = at(++n); if (here) found.push(here); } return found; },
+    after(position) { for (let k = position + 1; k <= horizon; k++) { const here = at(k); if (here) return here; } return null; },
   };
 }
-const NOTHING = [], nothing = suitable(0);
+const nothing = suitable(0);
 
 function matchPositions(lists, limit) {
   const n = lists.length, owner = new Map(), assignment = Array(n).fill(null);
@@ -1798,18 +1798,13 @@ function planRoutes(settings, options = {}) {
     return least.every((k, i) => have[i] >= k);
   };
   const leastOf = t => CATEGORY_KEYS.map(k => t.counts[k]);
-  const keepSource = (t, forged) => {
+  const sourceProblem = t => {
     const filled = t.source.filter(Boolean).length;
-    if (filled) {
-      if (filled !== 5) return { layout: null, problem: 'source-incomplete' };
-      if (!countsMeet(countsOf(t.source), t.counts)) return { layout: null, problem: 'source-mismatch' };
-      return { layout: t.source };
-    }
-    if (!t.done.forge && forged && countsMeet(countsOf(forged.cats), t.counts)) return { layout: forged.cats };
-    return { layout: null, problem: 'source-missing' };
+    if (filled !== 5) return filled ? 'source-incomplete' : 'source-missing';
+    return countsMeet(countsOf(t.source), t.counts) ? null : 'source-mismatch';
   };
-  const keepFits = (t, layout) => {
-    const need = countsOf(t.keep.filter(id => id !== null).map(id => BONUS_BY_ID[id].category)), have = countsOf(layout || []);
+  const keepFits = t => {
+    const need = countsOf(t.keep.filter(id => id !== null).map(id => BONUS_BY_ID[id].category)), have = countsOf(t.source);
     return CATEGORY_KEYS.every(k => need[k] <= have[k]);
   };
   const keepMatches = (ids, wanted) => {
@@ -1821,17 +1816,16 @@ function planRoutes(settings, options = {}) {
   const forgeCandidates = t => {
     const rolls = eligible(t) && rollsOf('forge', t.weapon, t.attr); if (!rolls) return nothing;
     const least = leastOf(t);
-    return suitable(horizon.forge[t.weapon], n => meets(rolls, n, c => c, least) ? [{ n, cats: numbers('forge', rolls, n).map(c => CATEGORY_KEYS[c]) }] : NOTHING);
+    return suitable(horizon.forge[t.weapon], n => meets(rolls, n, c => c, least) ? { n, cats: numbers('forge', rolls, n).map(c => CATEGORY_KEYS[c]) } : null);
   };
-  const resetCandidates = (t, forged) => {
-    if (!eligible(t)) return nothing;
-    const least = leastOf(t), fits = (rolls, n) => rolls && meets(rolls, n, id => KIND_OF_BONUS[id], least), step = (rolls, n, keep) => ({ n, ids: numbers('reset', rolls, n), keep });
-    const reset = keep === 'only' ? null : rollsOf('reset', t.weapon, t.attr);
-    const layout = keep === 'off' ? null : keepSource(t, forged).layout, kept = layout && keepFits(t, layout) ? rollsOf('reset', t.weapon, t.attr, layout) : null;
+  const keeping = keep === 'only';
+  const resetCandidates = t => {
+    const rolls = eligible(t) && (!keeping || keepFits(t)) && rollsOf('reset', t.weapon, t.attr, keeping ? t.source : undefined); if (!rolls) return nothing;
+    const least = leastOf(t);
     return suitable(horizon.reset, n => {
-      const here = fits(reset, n) ? [step(reset, n, 0)] : [];
-      if (fits(kept, n)) { const x = step(kept, n, 1); if (keepMatches(x.ids, t.keep)) here.push(x); }
-      return here;
+      if (!meets(rolls, n, id => KIND_OF_BONUS[id], least)) return null;
+      const ids = numbers('reset', rolls, n);
+      return !keeping || keepMatches(ids, t.keep) ? { n, ids } : null;
     });
   };
   const skillCandidates = t => {
@@ -1839,14 +1833,14 @@ function planRoutes(settings, options = {}) {
     const series = t.series === 'any' ? null : (t.series === 'either' ? EITHER : [t.series]).map(k => SERIES_KEYS.indexOf(k)), group = t.group === 'any' ? null : GROUP_KEYS.indexOf(t.group);
     return suitable(horizon.skill, n => {
       const at = (n - 1) * 2;
-      return (!series || series.includes(rolls[at])) && (group === null || rolls[at + 1] === group) ? [{ n, series: SERIES_KEYS[rolls[at]], group: rolls[at + 1] }] : NOTHING;
+      return (!series || series.includes(rolls[at])) && (group === null || rolls[at + 1] === group) ? { n, series: SERIES_KEYS[rolls[at]], group: rolls[at + 1] } : null;
     });
   };
   const cannotKeep = t => {
-    if (keep !== 'only') return null;
+    if (!keeping) return null;
     if (t.done.reset) return 'reset-done';
     if (!t.done.forge) return 'forge-pending';
-    return keepSource(t, null).problem || null;
+    return sourceProblem(t);
   };
   const only = new Set(settings.only), putAway = t => only.size > 0 && !only.has(t.id);
   const hiddenReason = t => putAway(t) ? 'put-away' : cannotKeep(t);
@@ -1859,7 +1853,7 @@ function planRoutes(settings, options = {}) {
       if (hidden) return { hidden, forge: null, reset: null, skill: null };
       let forge = null, reset = null, skill = null;
       if (!t.done.forge && !blocked.forge[t.weapon]) { forge = forgeCandidates(t).after(at.forge[t.weapon]); if (forge) at.forge[t.weapon] = forge.n; else blocked.forge[t.weapon] = true; }
-      if (!t.done.reset && !blocked.reset) { reset = resetCandidates(t, forge).after(at.reset); if (reset) at.reset = reset.n; else blocked.reset = true; }
+      if (!t.done.reset && !blocked.reset) { reset = resetCandidates(t).after(at.reset); if (reset) at.reset = reset.n; else blocked.reset = true; }
       if (!t.done.skill && !blocked.skill) { skill = skillCandidates(t).after(at.skill); if (skill) at.skill = skill.n; else blocked.skill = true; }
       return { hidden: null, forge, reset, skill };
     });
@@ -1873,7 +1867,7 @@ function planRoutes(settings, options = {}) {
       optimizeStream(group.map(x => forgeCandidates(x.t)), horizon.forge[weapon]).forEach((c, j) => { forge[group[j].i] = c ?? null; });
     }
     const resets = pending('reset'), skills = pending('skill');
-    optimizeStream(resets.map(x => resetCandidates(x.t, forge[x.i])), horizon.reset).forEach((c, j) => { reset[resets[j].i] = c ?? null; });
+    optimizeStream(resets.map(x => resetCandidates(x.t)), horizon.reset).forEach((c, j) => { reset[resets[j].i] = c ?? null; });
     optimizeStream(skills.map(x => skillCandidates(x.t)), horizon.skill).forEach((c, j) => { skill[skills[j].i] = c ?? null; });
     return targets.map((_, i) => ({ hidden: hidden[i], forge: forge[i], reset: reset[i], skill: skill[i] }));
   }
@@ -1899,7 +1893,7 @@ function planRoutes(settings, options = {}) {
   const nearestSouls = (t, i) => EITHER.map(series => skillCandidates({ ...t, series, group: 'soul' }).after(0)).filter(Boolean).sort((a, b) => a.n - b.n)
     .map(({ series, n }) => { const other = rows.findIndex((r, j) => j !== i && r.skill?.n === n); return { series, n, after: base('skill', t) + n, ...(other < 0 ? {} : { taken: targets[other].id }) }; });
   const rollOf = (stage, t, step) => ({ n: step.n, after: base(stage, t) + step.n, ...(stage === 'forge' ? { cats: step.cats }
-    : stage === 'reset' ? { ids: step.ids, ex: step.ids.filter(id => BONUS_BY_ID[id].ex).length, mode: step.keep ? 'keep' : 'reset' }
+    : stage === 'reset' ? { ids: step.ids, ex: step.ids.filter(id => BONUS_BY_ID[id].ex).length, mode: keeping ? 'keep' : 'reset' }
     : { series: step.series, group: step.group, soul: step.group === LORDS_SOUL }) });
   const stageView = (row, t, i, stage) => {
     if (row.hidden) return null;
@@ -1910,7 +1904,7 @@ function planRoutes(settings, options = {}) {
       if (stage === 'forge' && (counters.forge[t.weapon] ?? null) === null) none.reason = 'counter-missing';
       else if (stage !== 'forge' && counters[stage] === null) none.reason = 'counter-missing';
       else if (!eligible(t) && stage !== 'skill') none.reason = 'counts-invalid';
-      else if (stage === 'reset' && keep !== 'off') { const source = keepSource(t, row.forge); none.reason = source.problem || (keep === 'only' && !keepFits(t, source.layout) ? 'keep-incompatible' : undefined); }
+      else if (stage === 'reset' && keeping && !keepFits(t)) none.reason = 'keep-incompatible';
       return none;
     }
     const { n, after, ...gives } = rollOf(stage, t, step);
@@ -1919,7 +1913,7 @@ function planRoutes(settings, options = {}) {
   const onTheWay = () => [...forgeLanes(settings).map(weapon => ['forge', weapon]), ['reset'], ['skill']].flatMap(([stage, weapon]) => {
     const next = rows.findIndex((_, i) => rank[stage][i] === 1 && (!weapon || targets[i].weapon === weapon));
     if (next < 0) return [];
-    const before = rows[next][stage].n - 1, suits = { forge: forgeCandidates, reset: t => resetCandidates(t, null), skill: skillCandidates }[stage];
+    const before = rows[next][stage].n - 1, suits = { forge: forgeCandidates, reset: resetCandidates, skill: skillCandidates }[stage];
     const able = targets.filter(t => putAway(t) && !cannotKeep(t) && !t.done[stage] && (weapon ? t.weapon === weapon : t.done.forge))
       .map((t, i, all) => { const options = suits(t); return { t, options, list: options.first(all.length) }; })
       .reduce((some, x) => matchPositions([...some, x].map(y => y.list), before).count > some.length ? [...some, x] : some, []);

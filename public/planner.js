@@ -166,7 +166,7 @@ function nextCards(planner, plan) {
       <div class="pl-next-title">${markHtml(t)}<button class="pl-next-name" data-action="pl-goto" data-id="${esc(t.id)}" title="在下面的表格找到這一把">${nameHtml(t)}</button>${phialChip(t)}</div>
       <div class="pl-next-line"><div class="pl-go"><b>+${num(roll.n)} ${unit(stage)}</b><span>→ 計數</span><b>${num(roll.after)}</b></div>
         <button class="small" id="pl-got-${stage}-${stage === 'forge' ? t.weapon : 'all'}" data-action="pl-got" data-id="${esc(t.id)}" data-stage="${stage}" aria-label="抽到了：${esc(targetName(t))}的${STAGE_NAME[stage]}">抽到了</button></div>
-      <div class="pl-result">${rollResult(planner, stage, roll, t)}</div>
+      <div class="pl-result">${rollResult(stage, roll, t)}</div>
     </article>`;
   return `<section class="panel pl-next" aria-label="下一步"><div class="pl-next-head"><h2>下一步</h2><span class="hint">抽到後按「抽到了」：自動勾完成，上面的計數也跟著改。</span></div>
     <div class="pl-next-cards">${steps.map(card).join('')}</div>${wayLines(planner, plan)}</section>`;
@@ -176,7 +176,7 @@ function nextCards(planner, plan) {
 function wayLines(planner, plan) {
   return waySteps(planner, plan).map(({ stage, next, steps }) => {
     const one = ({ index, target: t, roll }, k) => `<span class="pl-way-one" title="會抽到：${esc(rollText(stage, roll, t))}"><span class="pl-pick ${look(t)}">${pickName(t, index)}<span>・${esc(T().weapons[t.weapon])}</span></span>
-      <span>+${num(roll.n)} ${unit(stage)} → <b>${num(roll.after)}</b></span>${howText(planner, stage, roll)}
+      <span>+${num(roll.n)} ${unit(stage)} → <b>${num(roll.after)}</b></span>${howText(stage, roll)}
       <button class="small" id="pl-way-${stage}-${stage === 'forge' ? t.weapon : 'all'}-${k}" data-action="pl-got" data-id="${esc(t.id)}" data-stage="${stage}" aria-label="抽到了：${esc(targetName(t))}的${STAGE_NAME[stage]}">抽到了</button></span>`;
     return `<div class="pl-way"><span><b>順路</b> ${laneName(stage, steps[0].target)}抽到第 ${next + 1} 把之前，會先經過收著的武器要的結果：</span>${steps.map(one).join('')}</div>`;
   }).join('');
@@ -199,7 +199,7 @@ function summary(planner, plan) {
 }
 
 // On a phone the schedule and the filters are one line that says what is chosen, and opens them.
-const MODES = [['flexible', '智慧省次數'], ['strict', '嚴格順序']], KEEPS = [['off', '只用重置加成'], ['mixed', '重置＋保留'], ['only', '只看保留加成']];
+const MODES = [['flexible', '智慧省次數'], ['strict', '嚴格順序']], KEEPS = [['off', '重置加成'], ['only', '保留加成']];
 function toolbar(planner) {
   const chosen = [[MODES, planner.mode], [KEEPS, planner.keep]].map(([items, now]) => items.find(([v]) => v === now)[1]).concat(ui.hideDone ? '隱藏已完成' : []).join('・');
   const seg = (action, current, items) => `<div class="segmented">${items.map(([v, label]) => `<button data-action="${action}" data-value="${v}" aria-pressed="${v === current}">${label}</button>`).join('')}</div>`;
@@ -223,7 +223,7 @@ function table(planner, plan) {
     list.sort((a, b) => rank(a) - rank(b) || (rank(a) ? 0 : dir * (a.row[ui.sort].n - b.row[ui.sort].n)) || a.i - b.i);
   }
   const th = (key, label, short, sub = '') => `<button class="pl-th ${ui.sort === key ? 'on' : ''}" data-action="pl-sort" data-key="${key}" aria-label="依${label}排序"><span class="pl-full">${label}</span><span class="pl-short">${short}</span>${sub ? `<span class="pl-sub">${sub}</span>` : ''}<i aria-hidden="true">${ui.sort === key ? (ui.dir === 'asc' ? '↑' : '↓') : ''}</i></button>`;
-  const notice = hidden.length ? `<div class="notebar pl-hidden">只看保留加成：有 ${hidden.length} 把武器現在不能用保留加成，沒有列出（${Object.entries(HIDDEN_REASON).map(([k, text]) => [text, hidden.filter(x => x.row.hidden === k).length]).filter(x => x[1]).map(([text, count]) => `${text} ${count} 把`).join('、')}）。</div>` : '';
+  const notice = hidden.length ? `<div class="notebar pl-hidden">保留加成：有 ${hidden.length} 把武器現在不能用，沒有列出（${Object.entries(HIDDEN_REASON).map(([k, text]) => [text, hidden.filter(x => x.row.hidden === k).length]).filter(x => x[1]).map(([text, count]) => `${text} ${count} 把`).join('、')}）。</div>` : '';
   const rows = list.map(x => rowHtml(planner, x.t, x.i, x.row)).join('') || `<p class="quiet">${hidden.length ? `${picks(planner).length ? '選的武器裡' : ''}沒有可以用保留加成的武器。要用保留加成，武器的製作要勾選完成，並填上現有五格。` : '已完成的武器都收起來了。'}</p>`;
   return `${notice}<section class="panel pl-table" aria-label="武器目標與抽選路線"><div class="pl-inner">
     <div class="pl-line pl-head"><span class="pl-sortby">排序</span>${th('priority', '優先／武器', '優先')}${th('forge', '製作', STAGE_SHORT.forge, '機械生產加成')}${th('reset', '復原強化', STAGE_SHORT.reset, '復原加成')}${th('skill', '系列／團體技能', STAGE_SHORT.skill)}</div>
@@ -258,14 +258,14 @@ function soulNote(planner, s) {
   });
   return list.length ? `<div class="pl-souls${shown[0].n === firstSoul() ? ' near' : ''}" title="從目前的計數往後，最近一次抽到霸主之魂的位置。只供參考，不影響排程。"><span>${esc(zh(T().groups[T().lordsSoul]))}</span><ul>${list.join('')}</ul></div>` : '';
 }
-const NONE_REASON = { 'counts-invalid': '加成配置不成立', 'source-missing': '要先填現有五格，才能預測保留加成', 'source-incomplete': '現有五格要填滿五格', 'source-mismatch': '現有五格和加成配置不符', 'keep-incompatible': '想要的五格和現有五格不符' };
-// How a reinforcement is to be done, when both ways are looked at.
-const howText = (planner, stage, s) => stage === 'reset' && planner.keep !== 'off' ? `<span class="pl-how">${s.mode === 'keep' ? '保留加成' : '重置加成'}</span>` : '';
+const NONE_REASON = { 'counts-invalid': '加成配置不成立', 'keep-incompatible': '想要的五格和現有五格不符' };
+// How a reinforcement is to be done, when it is not the usual way.
+const howText = (stage, s) => stage === 'reset' && s.mode === 'keep' ? '<span class="pl-how">保留加成</span>' : '';
 // What a roll gives: the five categories forged, the five bonuses with their tiers, or the two skills. rollText: in one line without colours.
 const rollText = (stage, s, t) => stage === 'forge' ? s.cats.map(c => catName(c, t).zh).join(' ') : stage === 'reset' ? s.ids.map(id => bonusShort(id, t)).join(' ') : `${zh(T().series[s.series])}／${zh(T().groups[s.group])}`;
-function rollResult(planner, stage, s, t) {
+function rollResult(stage, s, t) {
   if (stage === 'forge') return s.cats.map(c => `<span class="chip">${catName(c, t).zh}</span>`).join('');
-  if (stage === 'reset') return s.ids.map(id => `<span class="chip ${bonusOf(id).ex ? 'pl-ex' : ''}">${bonusShort(id, t)}</span>`).join('') + howText(planner, stage, s);
+  if (stage === 'reset') return s.ids.map(id => `<span class="chip ${bonusOf(id).ex ? 'pl-ex' : ''}">${bonusShort(id, t)}</span>`).join('') + howText(stage, s);
   return `<span>${esc(zh(T().series[s.series]))}</span>${s.soul ? `<span class="chip teal${s.n === firstSoul() ? ' near' : ''}">${esc(zh(T().groups[s.group]))}</span>` : `<span class="muted">／ ${esc(zh(T().groups[s.group]))}</span>`}`;
 }
 function stageCell(planner, t, stage, s) {
@@ -276,9 +276,9 @@ function stageCell(planner, t, stage, s) {
     const horizon = stage === 'forge' ? data.plan.horizon.forge[t.weapon] : data.plan.horizon[stage];
     const why = !data.plan.ready ? '尚未填基準種子' : s.reason === 'counter-missing' ? `尚未填${stage === 'forge' ? T().weapons[t.weapon] + '的製作' : STAGE_NAME[stage]}計數` : NONE_REASON[s.reason];
     if (why) return cell(' pl-wait', `<span>${why}</span>`);
-    return cell(' pl-none', `<b>${num(horizon)} ${unit(stage)}內無解</b>${stage === 'reset' && planner.keep === 'off' ? '<span class="pl-hint">可改用保留加成，或放寬加成配置</span>' : ''}`);
+    return cell(' pl-none', `<b>${num(horizon)} ${unit(stage)}內無解</b>${stage === 'reset' && planner.keep === 'off' ? `<span class="pl-hint">${t.done.forge ? '' : '製作完成後'}可改用保留加成，或放寬加成配置</span>` : ''}`);
   }
-  return cell(s.rank === 1 ? ' next' : '', `<div class="pl-go"><b>+${num(s.n)} ${unit(stage)}</b><span>→ 計數</span><b>${num(s.after)}</b>${s.rank === 1 ? '<span class="pl-tag">下一個</span>' : ''}</div><div class="pl-result">${rollResult(planner, stage, s, t)}</div>${stage === 'skill' ? soulNote(planner, s) : ''}`);
+  return cell(s.rank === 1 ? ' next' : '', `<div class="pl-go"><b>+${num(s.n)} ${unit(stage)}</b><span>→ 計數</span><b>${num(s.after)}</b>${s.rank === 1 ? '<span class="pl-tag">下一個</span>' : ''}</div><div class="pl-result">${rollResult(stage, s, t)}</div>${stage === 'skill' ? soulNote(planner, s) : ''}`);
 }
 
 function editor(planner, t, i) {
@@ -327,9 +327,9 @@ function countsBox(planner, t, valid) {
 // Keep (保留加成): the weapon's current five categories in order, and optionally the tiers wanted.
 function keepBox(planner, t) {
   const id = esc(t.id), open = ui.keepOpen.has(t.id), filled = t.source.filter(Boolean).length, wanted = t.keep.filter(x => x !== null), can = catsOf(t);
-  const status = filled === 5 ? `現有五格：${t.source.map(c => catName(c, t).zh).join(' ')}` : filled ? `現有五格只填了 ${filled} 格` : t.done.forge ? '還沒填現有五格' : '還沒填現有五格（製作未完成時，會先用排到的那把的五格）';
+  const status = filled === 5 ? `現有五格：${t.source.map(c => catName(c, t).zh).join(' ')}` : filled ? `現有五格只填了 ${filled} 格` : '還沒填現有五格';
   const want = wanted.length ? `想要：${wanted.map(b => bonusShort(b, t)).join(' ')}` : '想要的階級不限';
-  const off = planner.keep === 'off' ? '「復原來源」選了只用重置加成，目前不會用到。' : '';
+  const off = planner.keep === 'off' ? '「復原來源」選了重置加成，目前不會用到。' : '';
   const body = !open ? '' : `<div class="pl-keep-body">
     <p class="hint">現有五格：照武器上復原加成由上到下的順序，只選種類，不用管 Ⅱ／Ⅲ／EX。保留加成會留住每一格的種類，只重抽階級。</p>
     <div class="pl-five">${t.source.map((c, slot) => `<label>第 ${slot + 1} 格<select id="pl-f-${id}-source-${slot}" data-pl="source" data-slot="${slot}" data-id="${id}">${option('', '未設定', c)}${CATS.filter(k => k === c || can.includes(k)).map(k => option(k, catName(k, t).name, c)).join('')}</select></label>`).join('')}</div>
