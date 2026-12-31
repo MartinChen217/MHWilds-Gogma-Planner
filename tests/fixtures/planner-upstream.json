@@ -1,0 +1,97 @@
+{
+  "note": "Vectors copied from Gogma Seed Finder (https://github.com/apeshinzo78/GogmaSeedFinder), commit 65789e9aa17e434a7f5d74d18ab1f9e1365920eb (2026-10-14), MIT License, Copyright (c) 2026 apeshinzo78. Files: tests/fixtures/gogma_reset_stream_v0.9.3_live.json, tests/fixtures/gogma_bow_reset_stream_live_2026-08-23.json, tests/fixtures/gogma_heavy_bowgun_reset_stream_live_2026-08-23.json, tests/fixtures/skill_stream_v0.9.3.json, tests/fixtures/artian_base_multitype_live_2026-10-11.json. The reset and forge vectors are live-game observations recorded upstream; the skill vectors come from Gogma Artian Roll Planner v0.9.3 (WiseHorror). Reduced to the fields this project's tests use.",
+  "gogmaReset": [
+    {
+      "name": "live_game_fire_switch_axe_reset",
+      "baseSeed": 86315169, "weaponType": 8, "attributeForce": 1, "gogmaCounter": 480,
+      "effectiveSeed": 92912775,
+      "initializedState": [4078182687, 3265350337, 4046266523, 2319409306],
+      "rolls": [[11, 12, 15, 14, 11], [9, 14, 8, 16, 11], [6, 13, 10, 11, 8], [8, 12, 6, 15, 10], [15, 8, 8, 6, 16], [14, 8, 11, 15, 10]]
+    },
+    {
+      "name": "live_game_thunder_bow_reset",
+      "baseSeed": 86315169, "weaponType": 11, "attributeForce": 4, "gogmaCounter": 480,
+      "effectiveSeed": 92907768,
+      "initializedState": [4087120356, 3220647461, 3240766420, 2665724331],
+      "rolls": [[13, 14, 15, 12, 15], [9, 13, 14, 16, 15], [11, 13, 12, 14, 14], [11, 13, 15, 14, 9], [11, 15, 13, 13, 12], [12, 16, 12, 15, 9]]
+    },
+    {
+      "name": "live_game_ice_heavy_bowgun_reset",
+      "baseSeed": 86315169, "weaponType": 12, "attributeForce": 3, "gogmaCounter": 480,
+      "effectiveSeed": 92908769,
+      "initializedState": [1102340271, 3203724785, 2152508027, 2996160567],
+      "rolls": [[13, 6, 8, 12, 6], [13, 10, 12, 15, 6], [9, 15, 9, 16, 6], [12, 16, 6, 8, 9], [12, 13, 15, 6, 9], [15, 9, 6, 16, 12]]
+    }
+  ],
+  "skill": [
+    {
+      "name": "upstream_sample",
+      "baseSeed": 8524433, "weaponType": 10, "attributeForce": 4, "skillCounter": 186,
+      "effectiveSeed": 3058368,
+      "initializedState": [187413149, 2330477808, 1388731081, 3485956743],
+      "rolls": [
+        [275, "Soul of the Dark Knight", "Lord's Fury"], [255, "Gogmapocalypse", "Buttery Leathercraft"], [245, "Seregios's Tenacity", "Alluring Pelt"],
+        [243, "Seregios's Tenacity", "Scale Layering"], [37, "Xu Wu's Vigor", "Lord's Fury"], [58, "Blangonga's Spirit", "Flexible Leathercraft"],
+        [9, "Doshaguma's Might", "Lord's Fury"], [191, "Guardian Arkveld's Vitality", "Lord's Fury"], [218, "Zoh Shia's Pulse", "Lord's Favor"],
+        [88, "Fulgur Anjanath's Will", "Scaling Prowess"]
+      ]
+    },
+    {
+      "name": "zero_seed",
+      "baseSeed": 0, "weaponType": 0, "attributeForce": 0, "skillCounter": 0,
+      "effectiveSeed": 11309925,
+      "initializedState": [26541426, 2045168005, 148739841, 1104137873],
+      "rolls": [
+        [168, "Arkveld's Hunger", "Neopteron Alert"], [62, "Blangonga's Spirit", "Fortifying Pelt"], [276, "Soul of the Dark Knight", "Guardian's Pulse"],
+        [208, "Mizutsune's Prowess", "Imparted Wisdom"], [38, "Xu Wu's Vigor", "Guardian's Pulse"], [177, "Arkveld's Hunger", "Lord's Fury"],
+        [16, "Rathalos's Flare", "Flexible Leathercraft"], [37, "Xu Wu's Vigor", "Lord's Fury"], [181, "Arkveld's Hunger", "Lord's Soul"],
+        [114, "Rey Dau's Voltage", "Flexible Leathercraft"]
+      ]
+    },
+    {
+      "name": "upper_seed",
+      "baseSeed": 99999999, "weaponType": 13, "attributeForce": 9, "skillCounter": 12345,
+      "effectiveSeed": 89817269,
+      "initializedState": [4093031952, 2384114329, 3017590117, 3854820235],
+      "rolls": [
+        [125, "Rey Dau's Voltage", "Lord's Soul"], [15, "Rathalos's Flare", "Neopteron Camouflage"], [121, "Rey Dau's Voltage", "Lord's Fury"],
+        [60, "Blangonga's Spirit", "Scaling Prowess"], [118, "Rey Dau's Voltage", "Fortifying Pelt"], [81, "Ebony Odogaron's Power", "Guardian's Protection"],
+        [92, "Fulgur Anjanath's Will", "Lord's Favor"], [45, "Gravios's Protection", "Buttery Leathercraft"], [176, "Arkveld's Hunger", "Lord's Favor"],
+        [227, "Leviathan's Fury", "Buttery Leathercraft"]
+      ]
+    },
+    {
+      "name": "gate_ignores_counter",
+      "comment": "Upstream: saved counter 999999 with counterGate 53 (< 0x36), so the counter is ignored and the stream starts at 0. This project has no gate input; the vector is used with counter 0.",
+      "baseSeed": 42424242, "weaponType": 6, "attributeForce": 5, "skillCounter": 0,
+      "effectiveSeed": 36437058,
+      "initializedState": [657015351, 2943841142, 2024735700, 2831674238],
+      "rolls": [
+        [172, "Arkveld's Hunger", "Scaling Prowess"], [267, "Soul of the Dark Knight", "Neopteron Camouflage"], [19, "Rathalos's Flare", "Scale Layering"],
+        [256, "Gogmapocalypse", "Scaling Prowess"], [151, "Jin Dahaad's Revolt", "Guardian's Protection"], [63, "Blangonga's Spirit", "Alluring Pelt"],
+        [53, "Gravios's Protection", "Guardian's Protection"], [87, "Fulgur Anjanath's Will", "Buttery Leathercraft"], [251, "Seregios's Tenacity", "Lord's Soul"],
+        [110, "Uth Duna's Cover", "Imparted Wisdom"]
+      ]
+    }
+  ],
+  "forge": {
+    "baseSeed": 86315169,
+    "pools": {
+      "element_melee": ["attack", "element", "sharpness", "affinity"],
+      "raw_melee": ["attack", "sharpness", "affinity"],
+      "element_bow": ["attack", "element", "affinity"],
+      "raw_bow": ["attack", "affinity"],
+      "bowgun": ["attack", "sharpness", "affinity"]
+    },
+    "observations": [
+      [0, "element_melee", 0, [7, 4, 6, 7, 8]], [0, "element_melee", 1, [6, 7, 4, 4, 6]], [0, "raw_melee", 2, [8, 7, 7, 8, 4]], [0, "raw_melee", 3, [4, 8, 8, 7, 8]],
+      [0, "element_melee", 4, [8, 4, 8, 6, 7]], [0, "element_melee", 5, [8, 6, 8, 4, 6]], [0, "element_melee", 6, [4, 4, 4, 6, 8]], [0, "element_melee", 7, [4, 7, 7, 6, 6]],
+      [0, "element_melee", 8, [4, 8, 6, 6, 7]],
+      [6, "raw_melee", 2, [4, 7, 7, 4, 8]], [6, "element_melee", 3, [7, 6, 8, 8, 7]],
+      [11, "element_bow", 10, [4, 8, 4, 8, 4]], [11, "element_bow", 11, [8, 8, 4, 6, 4]], [11, "raw_bow", 12, [4, 8, 8, 4, 4]],
+      [12, "bowgun", 2, [8, 7, 8, 7, 8]], [12, "bowgun", 3, [4, 8, 7, 7, 4]], [12, "bowgun", 4, [7, 8, 4, 7, 8]], [12, "bowgun", 5, [7, 8, 7, 4, 8]], [12, "bowgun", 6, [8, 8, 8, 7, 7]],
+      [12, "bowgun", 7, [4, 8, 4, 4, 8]], [12, "bowgun", 8, [8, 7, 8, 4, 8]], [12, "bowgun", 9, [4, 8, 4, 7, 4]], [12, "bowgun", 10, [7, 8, 4, 8, 4]],
+      [13, "bowgun", 5, [7, 7, 4, 4, 4]], [13, "bowgun", 6, [7, 8, 4, 8, 7]], [13, "bowgun", 7, [8, 4, 8, 8, 7]], [13, "bowgun", 8, [7, 7, 8, 8, 8]], [13, "bowgun", 9, [8, 7, 7, 4, 4]]
+    ]
+  }
+}

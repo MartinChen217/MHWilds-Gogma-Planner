@@ -1,0 +1,320 @@
+@charset "UTF-8";
+/* 獵裝筆記 · 抽選規劃 (public/planner.js). Uses the tokens and controls of styles.css; only what that page adds. */
+
+/* the strip: the controls used while going down the list (counters, add, schedule and filters) stay on screen;
+   the counters are the most used, so their numbers are gold */
+.pl-strip { position: sticky; top: 0; z-index: 6; background: #1b2a35; border: 1px solid #6b5a33; border-radius: 12px; box-shadow: 0 10px 24px #0b1119cc; }
+.pl-counters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px; padding: 12px 16px 12px; }
+.pl-add { height: 42px; margin-left: auto; white-space: nowrap; }
+/* schedule and filters: a second, compact line of the strip */
+.pl-strip .pl-toolbar { gap: 6px 16px; padding: 7px 16px 8px; border-top: 1px solid #6b5a3355; }
+.pl-strip .pl-toolbar .hint { font-size: 12px; }
+.pl-strip .segmented button { padding: 5px 11px; font-size: 12px; }
+.pl-strip .check-label { font-size: 12px; }
+.pl-rules { display: none; } /* phones only, see the end */
+.pl-counters-title { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; }
+.pl-counters-title strong { font-size: 16px; }
+.pl-counter { display: grid; gap: 4px; font-size: 12px; color: var(--soft); }
+.pl-counter label { font-size: 12px; color: var(--soft); }
+.pl-forge { display: flex; gap: 6px; }
+.pl-forge select { width: auto; height: 42px; padding: 0 8px; }
+.pl-num { width: 124px; height: 42px; padding: 0 10px; border-color: #8f7745; color: var(--gold); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pl-forge .pl-num { width: 110px; }
+/* the seed is a button, not a field: it is changed in a dialog */
+.pl-seed { color: var(--muted); }
+.pl-seed button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 136px; height: 42px; padding: 0 10px; background: #0c1620; border-color: #354956; color: var(--soft); font-variant-numeric: tabular-nums; }
+.pl-seed button::after { content: "▾"; color: var(--muted); }
+.pl-seed button:hover { border-color: var(--gold); }
+.pl-seeds { display: grid; gap: 6px; margin-bottom: 14px; }
+.pl-seeds strong { font-size: 13px; }
+.pl-seed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 9px 12px; background: #0f1a24; border: 1px solid var(--line); border-radius: 10px; }
+.pl-seed-row b { font-variant-numeric: tabular-nums; }
+.pl-seed-row .hint { flex: 1 1 200px; font-variant-numeric: tabular-nums; }
+#pl-seed-what { display: grid; gap: 10px; margin-top: 10px; }
+#pl-seed-what:empty { display: none; }
+#pl-seed-what .dialog-error { margin: 0; }
+#pl-seed-set:disabled { cursor: not-allowed; }
+.pl-seed-how { display: grid; gap: 8px; }
+.pl-seed-how .radio { align-items: flex-start; }
+.pl-seed-how .hint { display: block; }
+
+.pl-summary { background: var(--panel); }
+.pl-sum { font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.pl-summary .attn-button { color: var(--red); font-size: 13px; }
+.pl-right { margin-left: auto; }
+.pl-hidden { border-color: var(--line); }
+
+/* which weapons are planned: small buttons in the colours of the list, those picked in a white frame. The others are quieter by paler colours,
+   not by opacity (the text has to stay readable, 7 to 1) nor by thinner letters (the numbers behind them would move). */
+:root:has(.pl-picks) { scrollbar-gutter: stable; } /* with few weapons picked the page has no scroll bar: the numbers stay where they are */
+.pl-picks { display: flex; align-items: center; gap: 8px 14px; padding: 8px 10px 8px 16px; }
+.pl-picks strong { flex: none; min-width: 66px; }
+.pl-picks-list { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 4px; }
+.pl-pick { --edge: var(--phial, transparent); --ground: var(--weapon); display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 6px 3px 10px; border: 1px solid var(--line); border-radius: 7px; font-size: 13px; line-height: 1.5; font-weight: 600; white-space: nowrap; }
+.pl-pick, button.pl-pick:hover { background: linear-gradient(90deg, var(--edge) 5px, transparent 5px) var(--ground); }
+button.pl-pick:hover { border-color: var(--soft); }
+.pl-pick-no { font-variant-numeric: tabular-nums; }
+.pl-pick.done { font-weight: 400; color: #b3c1cb; }
+.pl-pick.done .pl-el { color: inherit; }
+.pl-pick .pl-mark { align-self: center; width: 18px; height: 18px; border-radius: 4px; font-size: 12px; }
+.few .pl-pick[aria-pressed=true] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.few .pl-pick[aria-pressed=false] { --edge: color-mix(in srgb, var(--phial, transparent) 45%, transparent); --ground: color-mix(in srgb, var(--weapon) 45%, transparent); color: #a5b4c0; }
+.few .pl-pick[aria-pressed=false]:not(.done) .pl-mark { background: color-mix(in srgb, var(--tile) 45%, var(--panel)); color: #c9d5dd; }
+.few .pl-pick[aria-pressed=false]:not(.done) .pl-el { color: color-mix(in srgb, var(--element), currentColor); }
+.pl-picks-all { flex: none; padding: 5px 10px; }
+.pl-picks:not(.few) .pl-picks-all { visibility: hidden; }
+
+/* what to do next: one card per sequence, the numbers gold like the next roll in the table */
+.pl-next { display: grid; gap: 10px; padding: 12px 16px 14px; }
+.pl-next-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.pl-next-head h2 { font-size: 16px; }
+.pl-next-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; } /* each type of weapon has a sequence of its own: up to 16 cards */
+.pl-next-card { display: grid; align-content: start; gap: 5px; min-width: 0; padding: 10px 12px 12px 16px; border: 1px solid var(--line); border-radius: 10px; }
+.pl-next-seq { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 12px; color: var(--soft); }
+.pl-next-title { display: flex; align-items: center; gap: 10px; }
+.pl-next-title .pl-phial { margin: 0 0 0 -3px; }
+.pl-next-name { padding: 0; border: 0; border-radius: 4px; background: none; font-size: 15px; font-weight: 600; }
+.pl-next-name:hover { background: none; text-decoration: underline; }
+.pl-next-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pl-next-line button { flex: none; }
+.pl-next .pl-go, .pl-next .pl-go span { color: var(--gold); }
+/* on the way there: rolls for weapons that are put away */
+.pl-way { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.pl-way b { color: var(--text); }
+.pl-way > span > b { margin-right: 10px; }
+.pl-way-one { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+.pl-way-one > span { white-space: nowrap; }
+.pl-way .pl-pick { padding: 1px 8px 1px 11px; font-size: 12px; }
+.pl-way .pl-pick > span:last-child { margin-left: -4px; }
+.pl-way button { padding: 2px 9px; font-size: 12px; }
+
+/* A weapon is told at a glance in layers, here and in the table: the background is its group, one character on a tile its type; the edge, the glow
+   beside it and the chip are its phial. The word of the element has its own colour as well. 14 backgrounds could not be told apart, so there are
+   five; gold (the next roll), teal (霸主之魂) and purple (EX) are not among them. Everything written on them has 7 to 1 or more, therefore the grey
+   and the red are lighter than elsewhere, and the glow is already weaker where the name begins. */
+.w-gs, .w-ls, .w-hammer, .w-hh { --weapon: #2c2d30; --tile: #50575e; }
+.w-sns, .w-db { --weapon: #351925; --tile: #8b3352; }
+.w-lance, .w-gl, .w-ig { --weapon: #10321b; --tile: #1f6236; }
+.w-sa, .w-cb { --weapon: #10253a; --tile: #27598c; }
+.w-lbg, .w-hbg, .w-bow { --weapon: #090c10; --tile: #39424b; }
+.phial-element { --phial: #66c2fb; --glow: #093b55; }
+.phial-impact { --phial: #fb985d; --glow: #4d2e1c; }
+.el-fire { --element: #ffa5a3; }
+.el-water { --element: #93bffe; }
+.el-thunder { --element: #eadb52; }
+.el-ice { --element: #55e1f0; }
+.el-dragon { --element: #dca9ff; }
+.el-poison { --element: #ff9edf; }
+.el-paralysis { --element: #7dd774; }
+.el-sleep { --element: #b4b7ff; }
+.el-blast { --element: #ffaa66; }
+.el-none { --element: #c9d5dd; }
+.pl-row, .pl-next-card { background: linear-gradient(90deg, var(--phial, transparent) 6px, var(--glow, transparent) 6px, color-mix(in srgb, var(--glow, transparent) 60%, transparent) 56px, transparent min(320px, 90%)) var(--weapon); }
+.pl-row { --muted: #b3c1cb; --red: #f5ab9e; }
+.pl-el { color: var(--element); }
+.pl-next-card { --muted: #bccad4; }
+.pl-phial { margin-left: 7px; background: var(--phial); color: #0d1620; font-weight: 700; }
+.pl-mark { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--tile); color: #ffffff; font-size: 18px; font-weight: 700; line-height: 1; }
+:is(.pl-row, .pl-pick).done .pl-mark { background: none; color: #b3c1cb; font-weight: 400; box-shadow: inset 0 0 0 1px var(--tile); }
+
+/* one row per weapon: weapon | forge | reinforcement | skill | open */
+.pl-table { padding: 0; container: pl-table / inline-size; }
+.pl-line { display: grid; grid-template-columns: minmax(256px, 1.2fr) minmax(184px, .87fr) minmax(190px, 1fr) minmax(206px, 1.1fr) 44px; align-items: start; } /* 880px at least; narrower: the end of this file */
+.pl-short, .pl-sortby, .pl-lab, .pl-more, .pl-fin { display: none; }
+.pl-head { position: sticky; top: var(--pl-strip, 0px); z-index: 4; align-items: center; background: #0f1a24; border-bottom: 1px solid var(--line); border-radius: 13px 13px 0 0; }
+.pl-th { display: flex; align-items: baseline; gap: 6px; border: 0; border-radius: 0; background: transparent; padding: 10px 14px; font-size: 12px; color: var(--soft); text-align: left; }
+.pl-th:first-of-type { border-radius: 13px 0 0 0; }
+.pl-sub { color: var(--muted); }
+.pl-th i { font-style: normal; }
+.pl-th.on { color: var(--gold); }
+.pl-row { border-bottom: 1px solid var(--line); transition: box-shadow .3s; }
+.pl-row:last-child { border-bottom: 0; }
+.pl-row:last-child, .pl-row:last-child .pl-editor { border-radius: 0 0 13px 13px; }
+.pl-row.flash { box-shadow: inset 0 0 0 2px var(--gold); }
+.pl-weapon { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; height: 100%; text-align: left; border: 0; border-radius: 0; background: transparent; padding: 11px 14px; }
+.pl-weapon:hover { background: none; }
+@media (hover: hover) { .pl-weapon:hover { background: #ffffff0d; } } /* a finger leaves what it tapped "pointed at" */
+.pl-no { flex: none; width: 28px; height: 28px; border-radius: 14px; background: #22303d; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* the number is also a list of all places: the list lies over it, unseen, and the number shows it when pointed at (always where nothing
+   can be pointed at). It grows into the space around it, so the name does not move. */
+.pl-first { position: relative; min-width: 0; height: 100%; }
+.pl-move { position: absolute; left: 4px; top: 50%; width: 48px; height: 44px; margin-top: -22px; padding: 0; opacity: 0; cursor: pointer; }
+.pl-move:is(:hover, :focus-visible, :open) + .pl-weapon .pl-no { width: 42px; margin: 0 -7px; border-color: transparent; box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold); }
+.pl-move:is(:hover, :focus-visible, :open) + .pl-weapon .pl-no::after { content: "▾"; }
+@media (hover: none) {
+  .pl-move + .pl-weapon .pl-no { width: 42px; margin: 0 -7px; }
+  .pl-move + .pl-weapon .pl-no::after { content: "▾"; }
+}
+.pl-name { min-width: 0; display: grid; }
+.pl-name b { font-size: 15px; font-weight: 600; line-height: 1.4; }
+.pl-name > span { font-size: 12px; color: var(--soft); }
+.pl-chevron { align-self: center; justify-self: center; border: 0; color: var(--muted); }
+.pl-row.open .pl-chevron { background: #25313a; color: var(--gold); }
+
+.pl-cell { min-width: 0; padding: 11px 14px; display: grid; gap: 5px; }
+.pl-go { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-variant-numeric: tabular-nums; }
+.pl-go b { font-size: 16px; }
+.pl-go span { font-size: 12px; color: var(--muted); }
+/* the next roll to do in each sequence */
+.pl-cell.next .pl-go, .pl-cell.next .pl-go span { color: var(--gold); }
+.pl-go .pl-tag { margin-left: 4px; padding: 0 7px; border-radius: 5px; background: #ebbf7629; font-weight: 700; }
+.pl-result { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; color: var(--soft); }
+.pl-result .muted { margin-left: 2px; }
+.chip.pl-ex { background: #33284d; color: #c9a6ff; font-weight: 700; } /* EX: purple, as on the build page */
+.pl-how { margin-left: 4px; font-size: 12px; color: var(--muted); }
+/* where 霸主之魂 comes up next: a quiet note under the skills, its name in the colour of the chip; the first one of all has a frame */
+.pl-souls { display: flex; gap: 8px; font-size: 12px; line-height: 1.5; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pl-souls > span { flex: none; color: var(--teal); }
+.pl-souls ul { min-width: 0; margin: 0; padding: 0; list-style: none; }
+.pl-souls b { margin-right: 4px; font-weight: 600; color: var(--soft); }
+.pl-souls li span { white-space: nowrap; }
+.pl-souls.near { justify-self: start; margin: 0 -7px; padding: 2px 7px; border-radius: 6px; }
+.pl-souls.near, .pl-result .near { box-shadow: 0 0 0 1px var(--teal); }
+.pl-done, .pl-wait { font-size: 13px; color: var(--muted); }
+.pl-none b { font-size: 15px; color: var(--red); }
+.pl-hint { font-size: 12px; color: var(--muted); }
+/* finished weapons step back: one dim line; of the phial's colour only the edge and its name are left */
+.pl-row.done { --glow: transparent; }
+.pl-row.done .pl-el { color: inherit; }
+.pl-row.done .pl-phial { padding: 0; background: none; color: var(--phial); font-weight: 400; opacity: .9; }
+.pl-row.done .pl-name > span { color: var(--muted); }
+.pl-row.done .pl-weapon { padding: 8px 14px; color: var(--muted); }
+.pl-row.done .pl-no { background: transparent; border: 1px solid var(--line); font-weight: 400; }
+.pl-row.done .pl-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.pl-row.done .pl-name b { font-size: 14px; font-weight: 400; }
+.pl-alldone { grid-column: 2 / 5; align-self: center; padding: 8px 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.pl-alldone span { color: var(--teal); }
+
+/* a weapon's settings, opened under its row */
+.pl-editor { display: grid; gap: 14px; padding: 14px 16px 16px 54px; background: #0f1a24; border-top: 1px solid var(--line-soft); box-shadow: inset 6px 0 var(--phial, transparent); }
+.pl-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+.pl-fields label { flex: 1 1 140px; }
+/* 加成配置: the user's usual ones with one press, × beside each, and how many slots of each bonus */
+.pl-counts { display: grid; gap: 8px; }
+.pl-counts-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--soft); }
+.pl-counts-head b { font-size: 15px; color: var(--text); }
+.pl-usual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--soft); }
+.pl-usual button { padding: 6px 12px; border-radius: 999px; font-size: 13px; }
+.pl-usual button[aria-pressed=true] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.pl-usual .pl-usual-add { background: none; border-style: dashed; border-color: #6d8798; }
+.pl-own { display: inline-flex; }
+.pl-own button:first-child { padding-right: 9px; border-radius: 999px 0 0 999px; }
+.pl-own button:last-child { padding: 6px 12px 6px 8px; border-left: 0; border-radius: 0 999px 999px 0; color: var(--soft); }
+.pl-own:has([aria-pressed=true]) button { border-color: var(--text); box-shadow: none; }
+.pl-own:has([aria-pressed=true]) button:first-child { border-right-color: var(--line); }
+.pl-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 760px; }
+.pl-step { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 12px; background: #0c1620; border: 1px solid #354956; border-radius: 9px; font-size: 14px; color: var(--soft); white-space: nowrap; }
+.pl-step.on { border-color: #6d8798; color: var(--text); }
+.pl-step > span { display: flex; align-items: center; }
+.pl-step b { min-width: 24px; text-align: center; font-size: 17px; font-weight: 400; }
+.pl-step.on b { font-weight: 700; }
+.pl-step button { width: 34px; height: 34px; padding: 0; font-size: 18px; line-height: 1; }
+.pl-step button[aria-disabled=true] { opacity: .4; cursor: default; background: none; }
+.pl-five { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+.pl-doneline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+.pl-buttons { display: flex; gap: 8px; }
+.pl-keep { display: grid; gap: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.pl-keep-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.pl-keep-body { display: grid; gap: 8px; }
+.pl-about details p { margin-top: 8px; }
+.pl-about > .hint { margin-top: 8px; }
+
+@media (max-width: 1180px) {
+  .pl-next-cards:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* four: two and two */
+  /* laptop widths: the counters, seed and add fit on one line, so the strip stays two lines high */
+  .pl-counters { gap: 10px 12px; }
+  .pl-counters-title { flex: 1 1 auto; }
+  .pl-counters-title .hint { display: none; }
+  .pl-num { width: 96px; font-size: 19px; }
+  .pl-forge .pl-num { width: 88px; }
+  .pl-seed button { width: 112px; }
+}
+@media (max-width: 760px) {
+  .pl-strip { position: static; }
+  .pl-picks { flex-wrap: wrap; }
+  .pl-picks-list { order: 3; flex-basis: 100%; }
+  .pl-picks-all { margin-left: auto; }
+  .pl-picks .pl-pick, .pl-way button { padding-block: 6px; }
+  .pl-add { margin-left: 0; }
+  .pl-right { margin-left: 0; }
+}
+
+/* The table by its own width (beside it there may be the sidebar or not). Too narrow for five columns: the name, and the three stages below it. */
+@container pl-table (max-width: 879.98px) {
+  .pl-full, .pl-sub, .pl-alldone { display: none; }
+  .pl-short, .pl-sortby, .pl-lab, .pl-fin { display: inline; }
+  .pl-head { position: static; display: flex; padding: 0 6px 0 14px; } /* each stage has its name beside it: this is for sorting only */
+  .pl-sortby { margin-right: 4px; font-size: 12px; color: var(--muted); }
+  .pl-th { padding: 12px 10px; font-size: 13px; }
+  .pl-row { --muted: #bccad4; --red: #fbbdb3; } /* what is written now begins where the glow is brightest */
+  .pl-row .pl-line { grid-template-columns: repeat(3, minmax(0, 1fr)) 44px; align-items: stretch; }
+  .pl-first { grid-column: 1 / 4; }
+  .pl-weapon { padding-bottom: 7px; }
+  .pl-chevron { grid-area: 1 / 4; min-width: 40px; min-height: 40px; }
+  .pl-cell { align-content: start; gap: 3px; padding: 0 10px 11px 16px; }
+  .pl-cell + .pl-cell { padding-left: 11px; border-left: 1px solid #ffffff1c; }
+  .pl-cell + .pl-cell + .pl-cell { grid-column: 3 / 5; }
+  .pl-lab { font-size: 12px; line-height: 20px; color: var(--soft); }
+  .pl-row.done .pl-name > span:not(.pl-fin) { order: 1; flex-basis: 100%; }
+  .pl-row.done .pl-name > .pl-fin { font-size: 12px; color: var(--teal); }
+  .pl-editor { padding-left: 16px; }
+}
+@container pl-table (max-width: 679.98px) { .pl-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+@container pl-table (max-width: 319.98px) { .pl-steps { grid-template-columns: minmax(0, 1fr); } }
+/* A phone: how far each stage is; what it will get when the weapon is opened (a tap anywhere on its name), and its settings one step further. */
+@container pl-table (max-width: 559.98px) {
+  .pl-first > .pl-move { display: none; } /* a tap on the number opens, too; the places are in the opened weapon */
+  .pl-first > .pl-move + .pl-weapon .pl-no { width: 28px; margin: 0; }
+  .pl-first > .pl-move + .pl-weapon .pl-no::after { content: none; }
+  .pl-row:not(.open) :is(.pl-result, .pl-souls, .pl-tag, .pl-hint) { display: none; }
+  .pl-row:not(.open) .pl-cell { gap: 0; }
+  .pl-row:not(.open) .pl-go { gap: 0 4px; line-height: 1.4; }
+  .pl-row:not(.open) .pl-go b:first-child { flex-basis: 100%; font-size: 15px; }
+  .pl-row:not(.open) .pl-go b:not(:first-child) { font-size: 13px; font-weight: 400; }
+  .pl-row:not(.open) :is(.pl-none b, .pl-wait > :last-child) { font-size: 12px; line-height: 1.5; }
+  .pl-row.open .pl-line { grid-template-columns: minmax(0, 1fr) 44px; }
+  .pl-row.open .pl-first { grid-column: 1; }
+  .pl-row.open .pl-chevron { grid-column: 2; }
+  .pl-row.open .pl-cell { grid-column: 1 / -1; grid-template-columns: 52px minmax(0, 1fr); gap: 3px 8px; padding: 7px 12px 7px 16px; border: 0; border-top: 1px solid #ffffff14; }
+  .pl-row.open .pl-cell > * { grid-column: 2; }
+  .pl-row.open .pl-cell > .pl-lab { grid-area: 1 / 1; font-size: 13px; line-height: 26px; }
+  .pl-row.open .pl-cell:is(.pl-done, .pl-wait) { line-height: 26px; }
+  .pl-more { display: flex; gap: 8px; padding: 6px 12px 12px 16px; }
+  .pl-more > * { min-height: 40px; }
+  .pl-more-move { position: relative; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: #1a2936; font-size: 13px; }
+  .pl-more-move .pl-move { inset: 0; width: 100%; height: 100%; margin: 0; }
+  .pl-more-move:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .pl-row:not(.editing) .pl-editor { display: none; }
+}
+/* the rest of the page on a phone: numbers in two columns, schedule and filters behind one line, buttons large enough for a finger */
+@media (max-width: 600px) {
+  .pl-counters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
+  .pl-counters-title { display: none; }
+  .pl-num, .pl-forge .pl-num, .pl-seed button { width: 100%; min-width: 0; height: 46px; }
+  .pl-forge .pl-num { padding: 0 6px; }
+  .pl-forge select { flex: none; width: 78px; height: 46px; padding: 0 2px 0 6px; }
+  .pl-add { grid-column: 1 / -1; height: 44px; }
+  .pl-rules { display: flex; justify-content: space-between; width: 100%; padding: 11px 14px; border: 0; border-top: 1px solid #6b5a3355; border-radius: 0 0 11px 11px; background: none; font-size: 13px; color: var(--soft); text-align: left; }
+  .pl-rules i { font-style: normal; color: var(--muted); }
+  .pl-strip:not(.rules) .pl-toolbar { display: none; }
+  .pl-strip.rules .pl-rules { border-radius: 0; }
+  .pl-strip .pl-toolbar { gap: 12px; padding: 4px 14px 14px; border: 0; }
+  .pl-toolbar .inline-label { flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 4px; }
+  .pl-strip .segmented button { flex: 1 1 auto; padding: 10px 4px; }
+  .pl-strip .check-label { min-height: 36px; font-size: 13px; }
+  .pl-picks { padding: 10px 12px; }
+  .pl-picks-list { gap: 6px; }
+  .pl-picks .pl-pick { padding: 7px 8px 7px 12px; font-size: 14px; }
+  .pl-picks .pl-mark { width: 20px; height: 20px; font-size: 13px; }
+  .pl-next { padding: 12px; }
+  .pl-next-cards:has(> :nth-child(4):last-child) { grid-template-columns: minmax(0, 1fr); }
+  .pl-next-line button, .pl-way button { min-height: 40px; }
+  .pl-next-name { min-height: 32px; }
+  .pl-forge select, .pl-editor select, .pl-move { font-size: 16px; } /* smaller, and an iPhone zooms in when one is tapped */
+  .pl-editor select { padding: 9px 4px 9px 8px; }
+  .pl-usual button { min-height: 40px; }
+  .pl-own button:last-child { min-width: 40px; }
+  .pl-step { padding: 3px 3px 3px 9px; font-size: 15px; }
+  .pl-step b { min-width: 22px; }
+  .pl-step button { width: 37px; height: 42px; }
+}
