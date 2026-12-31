@@ -1,6 +1,6 @@
 // Builds the public 抽選規劃 from the same files as 獵裝筆記 uses: node scripts/build-planner-site.mjs [folder] [folder of the second] -> dist/planner-site/
 //   index.html      the whole page in one file, for GitHub Pages
-//   MHWilds-Gogma-Planner.html   the same file under a name to pass on, for a Release: it also works opened from a disk. GitHub changes names with other letters.
+//   MHWilds-Gogma-Planner.html   the same file under a name to pass on: it also works opened from a disk. GitHub changes names with other letters.
 // No tool is needed for it: the modules are put one after the other, each in a function of its own (bundle). Only import { … } from '…' at the start
 // of a line and export before a declaration (or export { … } from '…') are known; anything else stops the build.
 import { createHash } from 'node:crypto';

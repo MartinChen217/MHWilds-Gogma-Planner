@@ -22,8 +22,6 @@ An unofficial tool for Monster Hunter Wilds, in Traditional Chinese: it schedule
 
 設定只存在你的瀏覽器，不會傳出去。清掉瀏覽資料就會不見，要留著或換裝置請用「存備份」和「讀備份」。
 
-不想上網也可以到 [Releases](https://github.com/MartinChen217/MHWilds-Gogma-Planner/releases/latest) 下載 [`MHWilds-Gogma-Planner.html`](https://github.com/MartinChen217/MHWilds-Gogma-Planner/releases/latest/download/MHWilds-Gogma-Planner.html)，用電腦的瀏覽器打開，功能相同。
-
 ## 限制
 
 - 結果是照玩家研究出的規則推算，不保證和遊戲完全一致。遊戲改版後可能失準。
@@ -41,7 +39,7 @@ npm test
 npm run build
 ```
 
-`npm run build` 會產生兩個內容相同的檔案：`docs/index.html`（網站用的）和 `dist/MHWilds-Gogma-Planner.html`（放在 Release 給人下載的）。
+`npm run build` 會產生兩個內容相同的檔案：`docs/index.html`（網站用的）和 `dist/MHWilds-Gogma-Planner.html`（單獨一個檔案，用電腦的瀏覽器打開就能用）。
 
 | 位置 | 內容 |
 |---|---|
